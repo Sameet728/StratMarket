@@ -42,7 +42,7 @@ export async function GET(request: NextRequest, { params }: Props) {
 
     // 2. Open Access: All authenticated traders have full access to live streaming data
     const { searchParams } = new URL(request.url);
-    const count = parseInt(searchParams.get("count") || "1500", 10);
+    const count = parseInt(searchParams.get("count") || "2500", 10);
     const timeframe = searchParams.get("timeframe") || strategy.timeframe;
 
     // Fetch authoritative live/historical market candles

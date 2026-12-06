@@ -26,10 +26,17 @@ const SignalPayloadSchema = z.object({
 });
 
 function normalizeStrategyId(raw?: string): string {
-  if (!raw) return "PS-01";
+  if (!raw) return "SM-01";
   const s = raw.trim().toUpperCase();
-  if (s.includes("GRANDMASTER") || s === "PS01" || s === "PS-01" || s.includes("DUAL")) return "PS-01";
-  if (s.includes("APEX") || s.includes("AFTERNOON") || s.includes("MOMENTUM") || s === "PS02" || s === "PS-02") return "PS-02";
+  if (s === "SM01" || s === "SM-01" || s.includes("QUANTILE")) return "SM-01";
+  if (s === "SM02" || s === "SM-02" || s.includes("ANCHORED") || s.includes("VWAP")) return "SM-02";
+  if (s === "SM03" || s === "SM-03" || s.includes("LINREG")) return "SM-03";
+  if (s === "SM04" || s === "SM-04" || s.includes("ADAPTIVE") || s.includes("10-ENGINE") || s.includes("10ENGINE")) return "SM-04";
+  if (s === "SM05" || s === "SM-05" || s.includes("WILLIAMSR") || s.includes("WILLIAMS")) return "SM-05";
+  if (s === "SM06" || s === "SM-06" || s.includes("FISHER") || s.includes("AROON")) return "SM-06";
+  if (s === "SM07" || s === "SM-07" || s.includes("HIGHFREQ") || s.includes("HIGH-FREQ") || s.includes("BULLACTIVE")) return "SM-07";
+  if (s.includes("GRANDMASTER") || s === "PS01" || s === "PS-01") return "PS-01";
+  if (s.includes("APEX") || s.includes("AFTERNOON") || s === "PS02" || s === "PS-02") return "PS-02";
   if (s.includes("STRICT") || s.includes("LONDON") || s.includes("EXPANSION") || s === "PS03" || s === "PS-03") return "PS-03";
   if (s.includes("ELITE") || s === "PS04" || s === "PS-04") return "PS-04";
   if (s.includes("PEAK") || s === "PY01" || s === "PY-01") return "PY-01";
@@ -187,8 +194,9 @@ export async function POST(request: NextRequest) {
       const signalAgeMinutes = (Date.now() - signalTimestampMs) / (1000 * 60);
       const isFreshSignal = !isNaN(signalAgeMinutes) && signalAgeMinutes >= -5 && signalAgeMinutes <= 20;
 
-      // Anti-spam deduplication: check if exact strategy + action + tradeNumber was alerted within 60s
-      const dispatchKey = `${stratId}_${parsed.data.signalType}_${tradeNumber}`;
+      // Anti-spam deduplication: include entryId if supplied so simultaneous multi-slot engines are never suppressed
+      const uniqueSlotKey = bodyData.entryId ? `${tradeNumber}_${String(bodyData.entryId)}` : String(tradeNumber);
+      const dispatchKey = `${stratId}_${parsed.data.signalType}_${uniqueSlotKey}`;
       const lastSentTime = recentDispatches.get(dispatchKey) || 0;
       const isCooldownActive = Date.now() - lastSentTime < 60_000;
 

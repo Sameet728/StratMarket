@@ -1,5 +1,6 @@
 // Pine Script v5/v6 Parser, Metadata Extractor & Bar-by-Bar Strategy Interpreter
-// Pure TypeScript — runs identically on VPS (24x7 live signal alerts) and Next.js (chart preview & validation).
+// Supports pyramiding / multi-slot trades, user-defined functions with per-call var state,
+// array.* helpers, and full TA suite (EMA, SMA, RMA, WMA, ATR, RSI, DMI/ADX, MACD, Stoch, CCI, CMO, WPR, PercentRank, SuperTrend, BB).
 
 export interface PineCandle {
   time: number; // epoch ms
@@ -37,6 +38,7 @@ export interface PineSignalEvent {
   stopLoss?: number;
   targetPrice?: number;
   comment?: string;
+  entryId?: string;
 }
 
 export interface PineClosedTrade {
@@ -52,6 +54,8 @@ export interface PineClosedTrade {
   tpPrice?: number;
   slPrice?: number;
   outcome: "TP" | "SL" | "EXIT";
+  comment?: string;
+  entryId?: string;
 }
 
 export interface PineExecutionResult {
@@ -60,8 +64,29 @@ export interface PineExecutionResult {
   strategyName?: string;
   events: PineSignalEvent[];
   closedTrades: PineClosedTrade[];
+  metrics: {
+    totalTrades: number;
+    wins: number;
+    losses: number;
+    winRate: number;
+    netProfit: number;
+    grossProfit: number;
+    grossLoss: number;
+    profitFactor: number;
+    maxDrawdown: number;
+    calmarRatio: number;
+    maxWinStreak: number;
+    maxLossStreak: number;
+    maxDayPnl: number;
+    maxDaySharePct: number;
+    longTrades: number;
+    longWins: number;
+    shortTrades: number;
+    shortWins: number;
+  };
   finalPosition: {
-    size: number; // 0 flat, >0 long, <0 short
+    size: number; // 0 flat, >0 long, <0 short (sum of open trades)
+    openCount: number;
     entryPrice: number;
     entryTime: number;
     entryBarIndex: number;
@@ -72,7 +97,7 @@ export interface PineExecutionResult {
 }
 
 // ============================================================================
-// 1. METADATA AUTO-EXTRACTOR (zero config needed when pasting Pine scripts)
+// 1. METADATA AUTO-EXTRACTOR
 // ============================================================================
 
 export function extractPineMetadata(code: string): PineExtractedMetadata {
@@ -94,11 +119,11 @@ export function extractPineMetadata(code: string): PineExtractedMetadata {
     code.match(/(?:strategy|indicator)\s*\(\s*["']([^"']+)["']/i);
   if (titleMatch) result.detectedTitle = titleMatch[1].trim();
 
-  // Instrument detection
-  const instMatch = code.match(/(?:FOREXCOM:|OANDA:|FX_IDC:|BINANCE:)?\b(XAUUSD|EURUSD|GBPUSD|USDJPY|NAS100|US30|SPX500|BTCUSD|ETHUSD)\b/i);
+  const instMatch = code.match(
+    /(?:FOREXCOM:|OANDA:|FX_IDC:|BINANCE:)?\b(XAUUSD|EURUSD|GBPUSD|USDJPY|NAS100|US30|SPX500|BTCUSD|ETHUSD)\b/i
+  );
   if (instMatch) result.detectedInstrument = instMatch[1].toUpperCase();
 
-  // Timeframe detection
   if (/timeframe\.multiplier\s*==\s*(\d+)/.test(code)) {
     const m = code.match(/timeframe\.multiplier\s*==\s*(\d+)/);
     if (m) {
@@ -106,7 +131,9 @@ export function extractPineMetadata(code: string): PineExtractedMetadata {
       result.detectedTimeframe = n === 60 ? "H1" : n === 240 ? "H4" : `M${n}`;
     }
   } else {
-    const tfComment = code.match(/(?:Timeframe|STRICTLY)\s*[:\-]?\s*(?:STRICTLY\s*)?(5M|15M|30M|1H|4H|1D|M5|M15|M30|H1|H4|D1)/i);
+    const tfComment = code.match(
+      /(?:Timeframe|STRICTLY)\s*[:\-]?\s*(?:STRICTLY\s*)?(5M|15M|30M|1H|4H|1D|M5|M15|M30|H1|H4|D1)/i
+    );
     if (tfComment) {
       const raw = tfComment[1].toUpperCase();
       if (raw === "5M" || raw === "M5") result.detectedTimeframe = "M5";
@@ -118,7 +145,6 @@ export function extractPineMetadata(code: string): PineExtractedMetadata {
     }
   }
 
-  // Optional header metrics extraction from comments if present
   const wrMatch = code.match(/Win\s*Rate\s*[:\-]\s*([\d.]+)\s*%/i);
   if (wrMatch) result.detectedWinRate = parseFloat(wrMatch[1]);
 
@@ -128,20 +154,20 @@ export function extractPineMetadata(code: string): PineExtractedMetadata {
   const ddMatch = code.match(/(?:Max\s*(?:Closed\s*)?Drawdown|Max\s*DD)\s*[:\-]\s*[^0-9]*([\d.]+)\s*%/i);
   if (ddMatch) result.detectedMaxDrawdown = parseFloat(ddMatch[1]);
 
-  const retMatch = code.match(/(?:Total\s*)?Net\s*Return\s*[:\-]\s*[^+\-\d]*(?:\+\$[\d.,]+\s*\()?([+-]?[\d.]+)\s*[R%]/i);
+  const retMatch = code.match(
+    /(?:Total\s*)?Net\s*Return\s*[:\-]\s*[^+\-\d]*(?:\+\$[\d.,]+\s*\()?([+-]?[\d.]+)\s*[R%]/i
+  );
   if (retMatch) result.detectedNetReturn = parseFloat(retMatch[1]);
 
   const tradesMatch = code.match(/over\s+(\d+)\s+Trades/i);
   if (tradesMatch) result.detectedTotalTrades = parseInt(tradesMatch[1], 10);
 
-  // Extract TP / SL inputs if declared
   const tpMatch = code.match(/(?:tpDist\w*|takeProfit\w*)\s*=\s*input\.(?:float|int)\s*\(\s*([\d.]+)/i);
   if (tpMatch) result.detectedTpDist = parseFloat(tpMatch[1]);
 
   const slMatch = code.match(/(?:slDist\w*|stopLoss\w*)\s*=\s*input\.(?:float|int)\s*\(\s*([\d.]+)/i);
   if (slMatch) result.detectedSlDist = parseFloat(slMatch[1]);
 
-  // Indicators used
   const indChecks: Array<[RegExp, string]> = [
     [/ta\.ema\b/i, "EMA"],
     [/ta\.sma\b/i, "SMA"],
@@ -151,14 +177,20 @@ export function extractPineMetadata(code: string): PineExtractedMetadata {
     [/ta\.macd\b/i, "MACD"],
     [/ta\.supertrend\b/i, "SuperTrend"],
     [/ta\.kc\b|keltner/i, "Keltner"],
-    [/ta\.crossover\b|ta\.crossunder\b/i, "Crossover"],
+    [/ta\.dmi\b/i, "DMI/ADX"],
     [/ta\.stoch\b/i, "Stochastic"],
+    [/ta\.cci\b/i, "CCI"],
+    [/ta\.cmo\b/i, "CMO"],
+    [/ta\.wpr\b/i, "Williams %R"],
+    [/ta\.percentrank\b/i, "PercentRank"],
+    [/VWAP/i, "Anchored VWAP"],
+    [/f_linreg/i, "OLS LinReg"],
+    [/ta\.crossover\b|ta\.crossunder\b/i, "Crossover"],
   ];
   for (const [re, label] of indChecks) {
     if (re.test(code)) result.detectedIndicators.push(label);
   }
 
-  // Validate by parsing AST
   try {
     parsePineScript(code);
     result.parseValid = true;
@@ -187,6 +219,7 @@ type TokType =
   | "DOT"
   | "QMARK"
   | "COLON"
+  | "ARROW"
   | "ASSIGN"
   | "REASSIGN"
   | "COMP_ASSIGN"
@@ -211,9 +244,8 @@ function tokenizePine(source: string): Token[] {
   let parenDepth = 0;
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-    let raw = lines[lineIdx];
+    const raw = lines[lineIdx];
 
-    // Strip block comments /* ... */
     let cleaned = "";
     let i = 0;
     let inStr: string | null = null;
@@ -233,9 +265,7 @@ function tokenizePine(source: string): Token[] {
           i += 2;
           continue;
         }
-        if (raw[i] === inStr) {
-          inStr = null;
-        }
+        if (raw[i] === inStr) inStr = null;
         cleaned += raw[i];
         i++;
         continue;
@@ -251,16 +281,13 @@ function tokenizePine(source: string): Token[] {
         i += 2;
         continue;
       }
-      if (raw[i] === "/" && raw[i + 1] === "/") {
-        break;
-      }
+      if (raw[i] === "/" && raw[i + 1] === "/") break;
       cleaned += raw[i];
       i++;
     }
 
     if (!cleaned.trim()) continue;
 
-    // Count leading spaces (treat tab as 4 spaces)
     let indent = 0;
     let pos = 0;
     while (pos < cleaned.length && (cleaned[pos] === " " || cleaned[pos] === "\t")) {
@@ -268,11 +295,8 @@ function tokenizePine(source: string): Token[] {
       pos++;
     }
 
-    // Only emit INDENT/DEDENT/NEWLINE when outside (), []
     if (parenDepth === 0) {
       const topIndent = indentStack[indentStack.length - 1];
-      // Check if previous line was an incomplete continuation? Wait: handled via parenDepth,
-      // and for top-level vs blocks, Pine indents by >= 4 spaces (or any consistent > topIndent)
       if (indent > topIndent) {
         indentStack.push(indent);
         tokens.push({ type: "INDENT", val: "", line: lineIdx + 1 });
@@ -284,7 +308,6 @@ function tokenizePine(source: string): Token[] {
       }
     }
 
-    // Scan characters on line
     const lineTokensStart = tokens.length;
     while (pos < cleaned.length) {
       const ch = cleaned[pos];
@@ -292,7 +315,6 @@ function tokenizePine(source: string): Token[] {
         pos++;
         continue;
       }
-      // String literal
       if (ch === '"' || ch === "'") {
         const quote = ch;
         pos++;
@@ -307,40 +329,35 @@ function tokenizePine(source: string): Token[] {
             pos++;
           }
         }
-        pos++; // skip closing quote
+        pos++;
         tokens.push({ type: "STR", val: str, line: lineIdx + 1 });
         continue;
       }
-      // Hex color literal like #10b981 -> treat as STR
       if (ch === "#") {
         let hex = "#";
         pos++;
-        while (pos < cleaned.length && /[0-9a-fA-F]/.test(cleaned[pos])) {
-          hex += cleaned[pos++];
-        }
+        while (pos < cleaned.length && /[0-9a-fA-F]/.test(cleaned[pos])) hex += cleaned[pos++];
         tokens.push({ type: "STR", val: hex, line: lineIdx + 1 });
         continue;
       }
-      // Number
       if (/[0-9]/.test(ch) || (ch === "." && pos + 1 < cleaned.length && /[0-9]/.test(cleaned[pos + 1]))) {
         let num = "";
-        while (pos < cleaned.length && /[0-9.]/.test(cleaned[pos])) {
-          num += cleaned[pos++];
-        }
+        while (pos < cleaned.length && /[0-9.]/.test(cleaned[pos])) num += cleaned[pos++];
         tokens.push({ type: "NUM", val: num, line: lineIdx + 1 });
         continue;
       }
-      // Identifier / keyword
       if (/[a-zA-Z_]/.test(ch)) {
         let id = "";
-        while (pos < cleaned.length && /[a-zA-Z0-9_]/.test(cleaned[pos])) {
-          id += cleaned[pos++];
-        }
+        while (pos < cleaned.length && /[a-zA-Z0-9_]/.test(cleaned[pos])) id += cleaned[pos++];
         tokens.push({ type: "ID", val: id, line: lineIdx + 1 });
         continue;
       }
-      // Two-char operators
       const two = cleaned.slice(pos, pos + 2);
+      if (two === "=>") {
+        tokens.push({ type: "ARROW", val: "=>", line: lineIdx + 1 });
+        pos += 2;
+        continue;
+      }
       if (two === ":=") {
         tokens.push({ type: "REASSIGN", val: ":=", line: lineIdx + 1 });
         pos += 2;
@@ -356,7 +373,6 @@ function tokenizePine(source: string): Token[] {
         pos += 2;
         continue;
       }
-      // Single-char punctuation / operators
       if (ch === "(") { parenDepth++; tokens.push({ type: "LPAREN", val: "(", line: lineIdx + 1 }); pos++; continue; }
       if (ch === ")") { parenDepth = Math.max(0, parenDepth - 1); tokens.push({ type: "RPAREN", val: ")", line: lineIdx + 1 }); pos++; continue; }
       if (ch === "[") { parenDepth++; tokens.push({ type: "LBRACK", val: "[", line: lineIdx + 1 }); pos++; continue; }
@@ -387,7 +403,6 @@ function tokenizePine(source: string): Token[] {
   return tokens;
 }
 
-// AST Nodes
 type Expr =
   | { kind: "num"; val: number }
   | { kind: "str"; val: string }
@@ -403,6 +418,7 @@ type Expr =
   | { kind: "call"; callee: Expr; args: Array<{ name?: string; expr: Expr }>; callId: number };
 
 type Stmt =
+  | { kind: "fndef"; name: string; params: string[]; body: Stmt[] }
   | { kind: "assign"; isVar: boolean; mode: "decl" | "reassign" | "comp"; compOp?: string; targets: string[]; expr: Expr }
   | { kind: "if"; branches: Array<{ cond: Expr | null; body: Stmt[] }> }
   | { kind: "for"; varName: string; start: Expr; end: Expr; step: Expr | null; body: Stmt[] }
@@ -436,10 +452,55 @@ export function parsePineScript(source: string): Stmt[] {
     return stmts;
   }
 
+  function tryParseFnDef(): Stmt | null {
+    if (peek().type !== "ID" || peek(1).type !== "LPAREN") return null;
+    const saved = pos;
+    const fnName = next().val;
+    next(); // (
+    const params: string[] = [];
+    while (peek().type !== "RPAREN" && peek().type !== "EOF") {
+      // Optional type annotation e.g. `int len` or `float v`
+      if (peek().type === "ID" && TYPE_ANNOTATIONS.has(peek().val) && peek(1).type === "ID") {
+        next();
+      }
+      if (peek().type !== "ID") {
+        pos = saved;
+        return null;
+      }
+      params.push(next().val);
+      // Optional default value `= val`
+      if (peek().type === "ASSIGN") {
+        next();
+        while (peek().type !== "COMMA" && peek().type !== "RPAREN" && peek().type !== "EOF") next();
+      }
+      if (peek().type === "COMMA") next();
+    }
+    if (peek().type !== "RPAREN" || peek(1).type !== "ARROW") {
+      pos = saved;
+      return null;
+    }
+    next(); // )
+    next(); // =>
+    let body: Stmt[];
+    if (peek().type === "NEWLINE") {
+      skipNewlines();
+      body = parseBlock();
+    } else {
+      const expr = parseExpr();
+      skipNewlines();
+      body = [{ kind: "expr", expr }];
+    }
+    return { kind: "fndef", name: fnName, params, body };
+  }
+
   function parseStmt(): Stmt | null {
     skipNewlines();
     const t = peek();
     if (t.type === "EOF" || t.type === "DEDENT") return null;
+
+    // Function definition: f_name(p1, float p2) => ...
+    const fnDef = tryParseFnDef();
+    if (fnDef) return fnDef;
 
     // if / else if / else
     if (t.type === "ID" && t.val === "if") {
@@ -488,7 +549,7 @@ export function parsePineScript(source: string): Stmt[] {
 
     // [var] [type] id = expr | id := expr | id += expr | [a, b] = expr
     let isVar = false;
-    let savedPos = pos;
+    const savedPos = pos;
     if (t.type === "ID" && t.val === "var") {
       isVar = true;
       next();
@@ -519,9 +580,9 @@ export function parsePineScript(source: string): Stmt[] {
       pos = tupPos;
     }
 
-    // Optional type annotation: var float ep = na  OR  float ep = na
+    // Optional type annotation
     if (peek().type === "ID" && TYPE_ANNOTATIONS.has(peek().val) && peek(1).type === "ID" && !KEYWORDS.has(peek(1).val)) {
-      next(); // skip type name
+      next();
     }
 
     if (
@@ -538,7 +599,6 @@ export function parsePineScript(source: string): Stmt[] {
       return { kind: "assign", isVar, mode, compOp, targets: [targetName], expr };
     }
 
-    // Roll back var if it wasn't an assignment
     if (isVar) pos = savedPos;
 
     const expr = parseExpr();
@@ -652,7 +712,7 @@ export function parsePineScript(source: string): Stmt[] {
         while (peek().type !== "RPAREN" && peek().type !== "EOF") {
           if (peek().type === "ID" && peek(1).type === "ASSIGN") {
             const argName = next().val;
-            next(); // =
+            next();
             args.push({ name: argName, expr: parseExpr() });
           } else {
             args.push({ expr: parseExpr() });
@@ -674,7 +734,7 @@ export function parsePineScript(source: string): Stmt[] {
     if (t.type === "STR") { next(); return { kind: "str", val: t.val }; }
     if (t.type === "ID" && t.val === "true") { next(); return { kind: "bool", val: true }; }
     if (t.type === "ID" && t.val === "false") { next(); return { kind: "bool", val: false }; }
-    if (t.type === "ID" && t.val === "na") { next(); return { kind: "na" }; }
+    if (t.type === "ID" && t.val === "na" && peek(1).type !== "LPAREN") { next(); return { kind: "na" }; }
     if (t.type === "ID") { next(); return { kind: "id", name: t.val }; }
     if (t.type === "LPAREN") {
       next();
@@ -711,7 +771,7 @@ export function parsePineScript(source: string): Stmt[] {
 }
 
 // ============================================================================
-// 3. TECHNICAL INDICATOR & EXECUTION RUNTIME (Bar-by-Bar State Machine)
+// 3. EXECUTION RUNTIME (Multi-Slot / Pyramiding + User Functions + Full TA)
 // ============================================================================
 
 function isNaVal(v: any): boolean {
@@ -741,7 +801,7 @@ function pineMemberToPath(expr: Expr): string | null {
   return null;
 }
 
-function parseTimeframeMeta(tfStr?: string): { isminutes: boolean; isdaily: boolean; isintraday: boolean; multiplier: number; period: string } {
+function parseTimeframeMeta(tfStr?: string) {
   const s = (tfStr || "15").trim().toUpperCase();
   if (s === "1D" || s === "D" || s === "D1") {
     return { isminutes: false, isdaily: true, isintraday: false, multiplier: 1, period: "D" };
@@ -752,14 +812,14 @@ function parseTimeframeMeta(tfStr?: string): { isminutes: boolean; isdaily: bool
   return { isminutes: true, isdaily: false, isintraday: true, multiplier: mins, period: String(mins) };
 }
 
-function getTzParts(epochMs: number, tz?: string): { hour: number; minute: number; dayofmonth: number; dayofweek: number; month: number; year: number } {
+function getTzParts(epochMs: number, tz?: string) {
   const d = new Date(epochMs);
   if (!tz || tz.toUpperCase() === "UTC" || tz === "Etc/UTC" || tz === "syminfo.timezone") {
     return {
       hour: d.getUTCHours(),
       minute: d.getUTCMinutes(),
       dayofmonth: d.getUTCDate(),
-      dayofweek: d.getUTCDay() + 1, // TradingView: 1=Sun..7=Sat
+      dayofweek: d.getUTCDay() + 1,
       month: d.getUTCMonth() + 1,
       year: d.getUTCFullYear(),
     };
@@ -791,10 +851,26 @@ function getTzParts(epochMs: number, tz?: string): { hour: number; minute: numbe
   }
 }
 
+interface OpenTradeSlot {
+  id: string;
+  direction: "LONG" | "SHORT";
+  entryPrice: number;
+  entryTime: number;
+  entryBar: number;
+  limit?: number;
+  stop?: number;
+  comment?: string;
+}
+
+interface FnState {
+  varValues: Record<string, any>;
+  varPersistent: Set<string>;
+}
+
 export function executePineScript(
   code: string,
   candles: PineCandle[],
-  options?: { instrument?: string; timeframe?: string }
+  options?: { instrument?: string; timeframe?: string; inputOverrides?: Record<string, any> }
 ): PineExecutionResult {
   const events: PineSignalEvent[] = [];
   const closedTrades: PineClosedTrade[] = [];
@@ -805,7 +881,13 @@ export function executePineScript(
       error: "No candles provided",
       events,
       closedTrades,
-      finalPosition: { size: 0, entryPrice: 0, entryTime: 0, entryBarIndex: -1 },
+      metrics: {
+        totalTrades: 0, wins: 0, losses: 0, winRate: 0, netProfit: 0,
+        grossProfit: 0, grossLoss: 0, profitFactor: 0, maxDrawdown: 0, calmarRatio: 0,
+        maxWinStreak: 0, maxLossStreak: 0, maxDayPnl: 0, maxDaySharePct: 0,
+        longTrades: 0, longWins: 0, shortTrades: 0, shortWins: 0,
+      },
+      finalPosition: { size: 0, openCount: 0, entryPrice: 0, entryTime: 0, entryBarIndex: -1 },
       plots: [],
     };
   }
@@ -819,39 +901,65 @@ export function executePineScript(
       error: err?.message || "Pine syntax parse error",
       events,
       closedTrades,
-      finalPosition: { size: 0, entryPrice: 0, entryTime: 0, entryBarIndex: -1 },
+      metrics: {
+        totalTrades: 0, wins: 0, losses: 0, winRate: 0, netProfit: 0,
+        grossProfit: 0, grossLoss: 0, profitFactor: 0, maxDrawdown: 0, calmarRatio: 0,
+        maxWinStreak: 0, maxLossStreak: 0, maxDayPnl: 0, maxDaySharePct: 0,
+        longTrades: 0, longWins: 0, shortTrades: 0, shortWins: 0,
+      },
+      finalPosition: { size: 0, openCount: 0, entryPrice: 0, entryTime: 0, entryBarIndex: -1 },
       plots: [],
     };
   }
 
   const tfMeta = parseTimeframeMeta(options?.timeframe);
   let strategyName = "Custom Pine Strategy";
+  let maxPyramiding = 1;
+  const pyramidingMatch = code.match(/pyramiding\s*=\s*(\d+)/);
+  if (pyramidingMatch) maxPyramiding = Math.max(1, parseInt(pyramidingMatch[1], 10));
 
-  // Series history per variable & per indicator callId
+  const userFns: Record<string, Extract<Stmt, { kind: "fndef" }>> = {};
   const varValues: Record<string, any> = {};
   const varHistory: Record<string, any[]> = {};
   const varPersistent = new Set<string>();
-  const callHistory: Record<number, any[]> = {};
-  const callExtra: Record<number, any> = {};
+  const callHistory: Record<string, any[]> = {};
+  const callExtra: Record<string, any> = {};
+  const fnCallStates: Record<string, FnState> = {};
   const plotSeries: Record<number, { name: string; color?: string; values: Array<number | null> }> = {};
 
-  // Strategy broker emulator state
-  let posSize = 0; // +1 long, -1 short, 0 flat
-  let posEntryPrice = 0;
-  let posEntryTime = 0;
-  let posEntryBar = -1;
-  let posEntryId = "";
-  let activeLimit: number | undefined;
-  let activeStop: number | undefined;
+  // Active function call stack (supports isolated `var` state + isolated ta.* call history per call site)
+  const localScopes: Array<Record<string, any>> = [];
+  const fnCallPrefixStack: string[] = [];
+
+  function scopedCallKey(callId: number): string {
+    return fnCallPrefixStack.length > 0 ? `${fnCallPrefixStack[fnCallPrefixStack.length - 1]}:${callId}` : String(callId);
+  }
+
+  // Broker Emulator (multi-slot pyramiding aware)
+  let openTrades: OpenTradeSlot[] = [];
   let maxEquity = 0;
   let maxDrawdown = 0;
   let cumProfit = 0;
+  let grossProfit = 0;
+  let grossLoss = 0;
   let winTradesCount = 0;
   let lossTradesCount = 0;
+  let curWinStreak = 0;
+  let maxWinStreak = 0;
+  let curLossStreak = 0;
+  let maxLossStreak = 0;
+  const dailyPnlMap: Record<string, number> = {};
 
   let curBar = 0;
 
   function getVar(name: string, lookback = 0): any {
+    if (lookback === 0 && localScopes.length > 0) {
+      const top = localScopes[localScopes.length - 1];
+      if (name in top) return top[name];
+      const fKey = fnCallPrefixStack[fnCallPrefixStack.length - 1];
+      const fSt = fKey ? fnCallStates[fKey] : undefined;
+      if (fSt && name in fSt.varValues) return fSt.varValues[name];
+    }
     const hist = varHistory[name];
     if (!hist) return NaN;
     const idx = curBar - lookback;
@@ -859,7 +967,22 @@ export function executePineScript(
     return hist[idx];
   }
 
-  function setVar(name: string, val: any, isVarDecl: boolean) {
+  function setVar(name: string, val: any, isVarDecl: boolean, mode: "decl" | "reassign" | "comp") {
+    if (localScopes.length > 0) {
+      const fKey = fnCallPrefixStack[fnCallPrefixStack.length - 1];
+      const fSt = fKey ? fnCallStates[fKey] : undefined;
+      if (isVarDecl && fSt) {
+        fSt.varPersistent.add(name);
+        fSt.varValues[name] = val;
+        return;
+      }
+      if (mode !== "decl" && fSt && fSt.varPersistent.has(name)) {
+        fSt.varValues[name] = val;
+        return;
+      }
+      localScopes[localScopes.length - 1][name] = val;
+      return;
+    }
     if (isVarDecl) varPersistent.add(name);
     varValues[name] = val;
     if (!varHistory[name]) varHistory[name] = new Array(curBar + 1).fill(NaN);
@@ -867,10 +990,10 @@ export function executePineScript(
     varHistory[name][curBar] = val;
   }
 
-  function recordCallHistory(callId: number, val: any): any {
-    if (!callHistory[callId]) callHistory[callId] = [];
-    while (callHistory[callId].length < curBar) callHistory[callId].push(NaN);
-    callHistory[callId][curBar] = val;
+  function recordCallHistory(key: string, val: any): any {
+    if (!callHistory[key]) callHistory[key] = [];
+    while (callHistory[key].length < curBar) callHistory[key].push(NaN);
+    callHistory[key][curBar] = val;
     return val;
   }
 
@@ -896,9 +1019,8 @@ export function executePineScript(
     return undefined;
   }
 
-  // Evaluate series values on historical bar `idx` for ta.* calculations
   function evalSeriesAt(expr: Expr, idx: number): number {
-    // Fast path for built-in series & variables stored in varHistory / callHistory
+    if (idx < 0 || idx >= candles.length) return NaN;
     if (expr.kind === "id") {
       const n = expr.name;
       if (n === "close") return candles[idx].close;
@@ -909,15 +1031,16 @@ export function executePineScript(
       if (n === "hl2") return (candles[idx].high + candles[idx].low) / 2;
       if (n === "hlc3") return (candles[idx].high + candles[idx].low + candles[idx].close) / 3;
       if (n === "ohlc4") return (candles[idx].open + candles[idx].high + candles[idx].low + candles[idx].close) / 4;
+      if (localScopes.length > 0 && idx === curBar && n in localScopes[localScopes.length - 1]) {
+        return toNum(localScopes[localScopes.length - 1][n]);
+      }
       const h = varHistory[n];
-      if (h && idx >= 0 && idx < h.length) return toNum(h[idx]);
+      if (h && idx < h.length) return toNum(h[idx]);
       return NaN;
     }
     if (expr.kind === "call") {
-      const ch = callHistory[expr.callId];
-      if (ch && idx >= 0 && idx < ch.length) {
-        return toNum(ch[idx]);
-      }
+      const ch = callHistory[scopedCallKey(expr.callId)];
+      if (ch && idx < ch.length) return toNum(ch[idx]);
     }
     const saved = curBar;
     curBar = idx;
@@ -948,6 +1071,7 @@ export function executePineScript(
   }
 
   function resolveMemberPath(path: string): any {
+    const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? 1 : -1), 0);
     switch (path) {
       case "strategy.long": return "LONG";
       case "strategy.short": return "SHORT";
@@ -957,13 +1081,21 @@ export function executePineScript(
       case "strategy.commission.cash_per_contract":
       case "strategy.commission.cash_per_order":
       case "strategy.commission.percent": return "commission";
-      case "strategy.position_size": return posSize;
-      case "strategy.position_avg_price": return posSize !== 0 ? posEntryPrice : NaN;
+      case "strategy.position_size": return netPosSize;
+      case "strategy.position_avg_price":
+        return openTrades.length > 0
+          ? openTrades.reduce((s, t) => s + t.entryPrice, 0) / openTrades.length
+          : NaN;
+      case "strategy.opentrades": return openTrades.length;
       case "strategy.closedtrades": return closedTrades.length;
       case "strategy.wintrades": return winTradesCount;
       case "strategy.losstrades": return lossTradesCount;
       case "strategy.netprofit": return cumProfit;
+      case "strategy.grossprofit": return grossProfit;
+      case "strategy.grossloss": return grossLoss;
       case "strategy.max_drawdown": return maxDrawdown;
+      case "order.ascending": return "ASC";
+      case "order.descending": return "DESC";
       case "timeframe.isminutes": return tfMeta.isminutes;
       case "timeframe.isdaily": return tfMeta.isdaily;
       case "timeframe.isintraday": return tfMeta.isintraday;
@@ -979,7 +1111,17 @@ export function executePineScript(
       case "syminfo.pointvalue": return 1;
       case "syminfo.timezone": return "UTC";
       default:
-        if (path.startsWith("color.") || path.startsWith("label.") || path.startsWith("line.") || path.startsWith("shape.") || path.startsWith("location.") || path.startsWith("size.") || path.startsWith("position.") || path.startsWith("plot.") || path.startsWith("border.")) {
+        if (
+          path.startsWith("color.") ||
+          path.startsWith("label.") ||
+          path.startsWith("line.") ||
+          path.startsWith("shape.") ||
+          path.startsWith("location.") ||
+          path.startsWith("size.") ||
+          path.startsWith("position.") ||
+          path.startsWith("plot.") ||
+          path.startsWith("border.")
+        ) {
           return path;
         }
         return undefined;
@@ -997,10 +1139,7 @@ export function executePineScript(
       case "id": {
         const b = getBuiltinSeries(expr.name, lookback);
         if (b !== undefined) return b;
-        if (expr.name in varValues || expr.name in varHistory) {
-          return lookback === 0 && expr.name in varValues ? varValues[expr.name] : getVar(expr.name, lookback);
-        }
-        return NaN;
+        return getVar(expr.name, lookback);
       }
 
       case "member": {
@@ -1015,16 +1154,13 @@ export function executePineScript(
       case "index": {
         const offset = Math.max(0, Math.round(toNum(evalExpr(expr.idx))));
         if (Number.isNaN(offset)) return NaN;
-        if (expr.obj.kind === "id" || expr.obj.kind === "call") {
-          if (expr.obj.kind === "call") {
-            // Ensure current bar is evaluated so history is populated
-            evalExpr(expr.obj, 0);
-            const h = callHistory[expr.obj.callId];
-            if (!h) return NaN;
-            const targetIdx = curBar - offset;
-            return targetIdx >= 0 && targetIdx < h.length ? h[targetIdx] : NaN;
-          }
-          return evalExpr(expr.obj, lookback + offset);
+        if (expr.obj.kind === "id") return evalExpr(expr.obj, lookback + offset);
+        if (expr.obj.kind === "call") {
+          evalExpr(expr.obj, 0);
+          const h = callHistory[scopedCallKey(expr.obj.callId)];
+          if (!h) return NaN;
+          const targetIdx = curBar - offset;
+          return targetIdx >= 0 && targetIdx < h.length ? h[targetIdx] : NaN;
         }
         const arr = evalExpr(expr.obj);
         if (Array.isArray(arr)) return arr[offset];
@@ -1075,20 +1211,46 @@ export function executePineScript(
   function evalCall(expr: Extract<Expr, { kind: "call" }>): any {
     const path = pineMemberToPath(expr.callee) || "";
     const { args, callId } = expr;
+    const key = scopedCallKey(callId);
 
-    // Strategy & Indicator declarations
+    // User-defined function invocation
+    if (path && userFns[path]) {
+      const fn = userFns[path];
+      const argVals = fn.params.map((_, i) => (i < args.length ? evalExpr(args[i].expr) : NaN));
+      const fnKey = `${key}_fn_${path}`;
+      if (!fnCallStates[fnKey]) {
+        fnCallStates[fnKey] = { varValues: {}, varPersistent: new Set() };
+      }
+      const scope: Record<string, any> = {};
+      fn.params.forEach((pName, i) => {
+        scope[pName] = argVals[i];
+      });
+      localScopes.push(scope);
+      fnCallPrefixStack.push(fnKey);
+      let ret: any = NaN;
+      for (const s of fn.body) {
+        ret = execStmt(s);
+      }
+      fnCallPrefixStack.pop();
+      localScopes.pop();
+      return ret;
+    }
+
     if (path === "strategy" || path === "indicator") {
       const title = getArg(args, 0, "title");
       if (typeof title === "string" && title.trim()) strategyName = title.trim();
       return NaN;
     }
 
-    // Input functions
     if (path === "input" || path.startsWith("input.")) {
-      return getArg(args, 0, "defval");
+      const def = getArg(args, 0, "defval");
+      const title = getArg(args, 1, "title");
+      if (options?.inputOverrides && typeof title === "string" && title in options.inputOverrides) {
+        return options.inputOverrides[title];
+      }
+      return def;
     }
 
-    // N/A helpers & runtime
     if (path === "na") return isNaVal(getArg(args, 0));
     if (path === "nz") {
       const v = getArg(args, 0, "source");
@@ -1097,12 +1259,53 @@ export function executePineScript(
     }
     if (path === "runtime.error") return NaN;
 
-    // String helpers
     if (path === "str.tostring") {
       const v = getArg(args, 0);
       if (isNaVal(v)) return "na";
       if (typeof v === "number") return Number.isInteger(v) ? String(v) : v.toFixed(2);
       return String(v);
+    }
+    if (path === "str.startswith") {
+      const s = String(getArg(args, 0, "source") ?? "");
+      const pref = String(getArg(args, 1, "str") ?? "");
+      return s.startsWith(pref);
+    }
+
+    // array.*
+    if (path === "array.new_float" || path === "array.new_int") {
+      const len = Math.max(0, Math.round(toNum(getArg(args, 0, "size") ?? 0)));
+      const init = getArg(args, 1, "initial_value") ?? NaN;
+      return new Array(len).fill(init);
+    }
+    if (path === "array.set") {
+      const arr = getArg(args, 0);
+      const idx = Math.round(toNum(getArg(args, 1)));
+      const val = getArg(args, 2);
+      if (Array.isArray(arr) && idx >= 0 && idx < arr.length) arr[idx] = val;
+      return NaN;
+    }
+    if (path === "array.get") {
+      const arr = getArg(args, 0);
+      const idx = Math.round(toNum(getArg(args, 1)));
+      return Array.isArray(arr) && idx >= 0 && idx < arr.length ? arr[idx] : NaN;
+    }
+    if (path === "array.size") {
+      const arr = getArg(args, 0);
+      return Array.isArray(arr) ? arr.length : 0;
+    }
+    if (path === "array.push") {
+      const arr = getArg(args, 0);
+      const val = getArg(args, 1);
+      if (Array.isArray(arr)) arr.push(val);
+      return NaN;
+    }
+    if (path === "array.sort") {
+      const arr = getArg(args, 0);
+      const dir = getArg(args, 1) || "ASC";
+      if (Array.isArray(arr)) {
+        arr.sort((a, b) => (dir === "DESC" ? b - a : a - b));
+      }
+      return NaN;
     }
 
     // Time helpers
@@ -1113,7 +1316,25 @@ export function executePineScript(
       return (parts as any)[path];
     }
 
-    // Closed trades inspection
+    // Open & Closed trades inspection
+    if (path === "strategy.opentrades.entry_id") {
+      const idx = Math.round(toNum(getArg(args, 0)));
+      return openTrades[idx]?.id ?? "";
+    }
+    if (path === "strategy.opentrades.entry_price") {
+      const idx = Math.round(toNum(getArg(args, 0)));
+      return openTrades[idx]?.entryPrice ?? NaN;
+    }
+    if (path === "strategy.opentrades.entry_bar_index") {
+      const idx = Math.round(toNum(getArg(args, 0)));
+      return openTrades[idx]?.entryBar ?? -1;
+    }
+    if (path === "strategy.opentrades.size") {
+      const idx = Math.round(toNum(getArg(args, 0)));
+      const t = openTrades[idx];
+      return t ? (t.direction === "LONG" ? 1 : -1) : 0;
+    }
+
     if (path === "strategy.closedtrades.profit") {
       const idx = Math.round(toNum(getArg(args, 0)));
       return closedTrades[idx]?.profit ?? 0;
@@ -1146,35 +1367,44 @@ export function executePineScript(
       const direction: "LONG" | "SHORT" = dirRaw.includes("SHORT") ? "SHORT" : "LONG";
       const limitArg = getArg(args, -1, "limit");
       const stopArg = getArg(args, -1, "stop");
+      const comment = getArg(args, -1, "comment");
 
       const bar = candles[curBar];
-      const nextSize = direction === "LONG" ? 1 : -1;
 
-      // Ignore redundant same-direction entry when already in same position
-      if (posSize === nextSize) return NaN;
-
-      // If flipping direction, close opposite position first
-      if (posSize !== 0 && posSize !== nextSize) {
-        closeOpenPosition(curBar, bar.time, bar.close, "EXIT", `Reverse to ${direction}`);
+      // Close opposite direction trades if flipping
+      const opposite = openTrades.filter((t) => t.direction !== direction);
+      if (opposite.length > 0) {
+        for (const opp of opposite) {
+          closeSpecificSlot(opp, curBar, bar.time, bar.close, "EXIT", `Reverse to ${direction}`);
+        }
       }
 
-      posSize = nextSize;
-      posEntryPrice = bar.close;
-      posEntryTime = bar.time;
-      posEntryBar = curBar;
-      posEntryId = id;
-      activeLimit = !isNaVal(limitArg) ? toNum(limitArg) : undefined;
-      activeStop = !isNaVal(stopArg) ? toNum(stopArg) : undefined;
+      // Check pyramiding / duplicate ID
+      if (openTrades.some((t) => t.id === id)) return NaN;
+      if (openTrades.length >= maxPyramiding) return NaN;
+
+      const slot: OpenTradeSlot = {
+        id,
+        direction,
+        entryPrice: bar.close,
+        entryTime: bar.time,
+        entryBar: curBar,
+        limit: !isNaVal(limitArg) ? toNum(limitArg) : undefined,
+        stop: !isNaVal(stopArg) ? toNum(stopArg) : undefined,
+        comment: comment ? String(comment) : id,
+      };
+      openTrades.push(slot);
 
       events.push({
         barIndex: curBar,
         barTime: bar.time,
         signalType: "ENTRY",
         direction,
-        entryPrice: Number(posEntryPrice.toFixed(2)),
-        stopLoss: activeStop !== undefined ? Number(activeStop.toFixed(2)) : undefined,
-        targetPrice: activeLimit !== undefined ? Number(activeLimit.toFixed(2)) : undefined,
-        comment: id,
+        entryPrice: Number(slot.entryPrice.toFixed(2)),
+        stopLoss: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
+        targetPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
+        comment: slot.comment,
+        entryId: id,
       });
       return NaN;
     }
@@ -1186,20 +1416,27 @@ export function executePineScript(
       const profitPts = getArg(args, -1, "profit");
       const lossPts = getArg(args, -1, "loss");
 
-      if (posSize === 0) return NaN;
-      if (fromEntry && posEntryId && String(fromEntry) !== posEntryId) return NaN;
+      if (openTrades.length === 0) return NaN;
 
-      if (!isNaVal(limitArg)) activeLimit = toNum(limitArg);
-      else if (!isNaVal(profitPts)) activeLimit = posSize > 0 ? posEntryPrice + toNum(profitPts) : posEntryPrice - toNum(profitPts);
+      const targets = fromEntry
+        ? openTrades.filter((t) => t.id === String(fromEntry))
+        : openTrades;
 
-      if (!isNaVal(stopArg)) activeStop = toNum(stopArg);
-      else if (!isNaVal(lossPts)) activeStop = posSize > 0 ? posEntryPrice - toNum(lossPts) : posEntryPrice + toNum(lossPts);
+      for (const t of targets) {
+        if (!isNaVal(limitArg)) t.limit = toNum(limitArg);
+        else if (!isNaVal(profitPts)) t.limit = t.direction === "LONG" ? t.entryPrice + toNum(profitPts) : t.entryPrice - toNum(profitPts);
 
-      // Enrich the ENTRY event emitted on this same bar if TP/SL was registered right after strategy.entry()
-      const lastEvt = events[events.length - 1];
-      if (lastEvt && lastEvt.barIndex === curBar && lastEvt.signalType === "ENTRY") {
-        if (activeLimit !== undefined) lastEvt.targetPrice = Number(activeLimit.toFixed(2));
-        if (activeStop !== undefined) lastEvt.stopLoss = Number(activeStop.toFixed(2));
+        if (!isNaVal(stopArg)) t.stop = toNum(stopArg);
+        else if (!isNaVal(lossPts)) t.stop = t.direction === "LONG" ? t.entryPrice - toNum(lossPts) : t.entryPrice + toNum(lossPts);
+
+        // Enrich ENTRY event from same bar
+        const matchingEvt = [...events].reverse().find(
+          (e) => e.barIndex === curBar && e.signalType === "ENTRY" && (!fromEntry || e.entryId === t.id)
+        );
+        if (matchingEvt) {
+          if (t.limit !== undefined) matchingEvt.targetPrice = Number(t.limit.toFixed(2));
+          if (t.stop !== undefined) matchingEvt.stopLoss = Number(t.stop.toFixed(2));
+        }
       }
       return NaN;
     }
@@ -1207,14 +1444,17 @@ export function executePineScript(
     if (path === "strategy.close" || path === "strategy.close_all") {
       const id = getArg(args, 0, "id");
       const comment = getArg(args, -1, "comment");
-      if (posSize === 0) return NaN;
-      if (path === "strategy.close" && id && posEntryId && String(id) !== posEntryId) return NaN;
+      if (openTrades.length === 0) return NaN;
       const bar = candles[curBar];
-      closeOpenPosition(curBar, bar.time, bar.close, "EXIT", comment ? String(comment) : undefined);
+      const toClose = path === "strategy.close" && id
+        ? openTrades.filter((t) => t.id === String(id))
+        : [...openTrades];
+      for (const t of toClose) {
+        closeSpecificSlot(t, curBar, bar.time, bar.close, "EXIT", comment ? String(comment) : undefined);
+      }
       return NaN;
     }
 
-    // Visual plot tracking (also powers chart series!)
     if (path === "plot") {
       const val = toNum(getArg(args, 0, "series"));
       const title = String(getArg(args, 1, "title") || `Plot ${callId}`);
@@ -1225,7 +1465,6 @@ export function executePineScript(
       return NaN;
     }
 
-    // Ignore drawing/table functions cleanly
     if (
       path.startsWith("label.") ||
       path.startsWith("box.") ||
@@ -1262,91 +1501,89 @@ export function executePineScript(
     if (path === "ta.sma") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
-      if (curBar + 1 < len) return recordCallHistory(callId, NaN);
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
       let sum = 0;
       for (let j = 0; j < len; j++) {
         const v = evalSeriesAt(srcExpr, curBar - j);
-        if (Number.isNaN(v)) return recordCallHistory(callId, NaN);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
         sum += v;
       }
-      return recordCallHistory(callId, sum / len);
+      return recordCallHistory(key, sum / len);
     }
 
     if (path === "ta.ema") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
       const val = evalSeriesAt(srcExpr, curBar);
-      const hist = callHistory[callId] || [];
+      const hist = callHistory[key] || [];
       const prev = curBar > 0 ? hist[curBar - 1] : NaN;
-      if (Number.isNaN(val)) return recordCallHistory(callId, NaN);
+      if (Number.isNaN(val)) return recordCallHistory(key, NaN);
       if (Number.isNaN(prev)) {
-        // Need `len` valid values to seed SMA cleanly
+        if (curBar + 1 < len) return recordCallHistory(key, NaN);
         let sum = 0;
-        if (curBar + 1 < len) return recordCallHistory(callId, NaN);
         for (let j = 0; j < len; j++) {
           const s = evalSeriesAt(srcExpr, curBar - j);
-          if (Number.isNaN(s)) return recordCallHistory(callId, NaN);
+          if (Number.isNaN(s)) return recordCallHistory(key, NaN);
           sum += s;
         }
-        return recordCallHistory(callId, sum / len);
+        return recordCallHistory(key, sum / len);
       }
       const k = 2 / (len + 1);
-      return recordCallHistory(callId, val * k + prev * (1 - k));
+      return recordCallHistory(key, val * k + prev * (1 - k));
     }
 
     if (path === "ta.rma") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
       const val = evalSeriesAt(srcExpr, curBar);
-      const hist = callHistory[callId] || [];
+      const hist = callHistory[key] || [];
       const prev = curBar > 0 ? hist[curBar - 1] : NaN;
-      if (Number.isNaN(val)) return recordCallHistory(callId, NaN);
+      if (Number.isNaN(val)) return recordCallHistory(key, NaN);
       if (Number.isNaN(prev)) {
-        if (curBar + 1 < len) return recordCallHistory(callId, NaN);
+        if (curBar + 1 < len) return recordCallHistory(key, NaN);
         let sum = 0;
         for (let j = 0; j < len; j++) {
           const s = evalSeriesAt(srcExpr, curBar - j);
-          if (Number.isNaN(s)) return recordCallHistory(callId, NaN);
+          if (Number.isNaN(s)) return recordCallHistory(key, NaN);
           sum += s;
         }
-        return recordCallHistory(callId, sum / len);
+        return recordCallHistory(key, sum / len);
       }
       const alpha = 1 / len;
-      return recordCallHistory(callId, val * alpha + prev * (1 - alpha));
+      return recordCallHistory(key, val * alpha + prev * (1 - alpha));
     }
 
     if (path === "ta.wma") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
-      if (curBar + 1 < len) return recordCallHistory(callId, NaN);
-      let norm = 0;
-      let sum = 0;
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
+      let norm = 0, sum = 0;
       for (let j = 0; j < len; j++) {
         const w = len - j;
         const v = evalSeriesAt(srcExpr, curBar - j);
-        if (Number.isNaN(v)) return recordCallHistory(callId, NaN);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
         sum += v * w;
         norm += w;
       }
-      return recordCallHistory(callId, sum / norm);
+      return recordCallHistory(key, sum / norm);
     }
 
     if (path === "ta.stdev") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
-      if (curBar + 1 < len) return recordCallHistory(callId, NaN);
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
       const vals: number[] = [];
       let sum = 0;
       for (let j = 0; j < len; j++) {
         const v = evalSeriesAt(srcExpr, curBar - j);
-        if (Number.isNaN(v)) return recordCallHistory(callId, NaN);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
         vals.push(v);
         sum += v;
       }
       const mean = sum / len;
       let sq = 0;
       for (const v of vals) sq += (v - mean) * (v - mean);
-      return recordCallHistory(callId, Math.sqrt(sq / len));
+      return recordCallHistory(key, Math.sqrt(sq / len));
     }
 
     if (path === "ta.tr") {
@@ -1354,7 +1591,7 @@ export function executePineScript(
       const tr = curBar === 0
         ? c.high - c.low
         : Math.max(c.high - c.low, Math.abs(c.high - candles[curBar - 1].close), Math.abs(c.low - candles[curBar - 1].close));
-      return recordCallHistory(callId, tr);
+      return recordCallHistory(key, tr);
     }
 
     if (path === "ta.atr") {
@@ -1363,10 +1600,10 @@ export function executePineScript(
       const tr = curBar === 0
         ? c.high - c.low
         : Math.max(c.high - c.low, Math.abs(c.high - candles[curBar - 1].close), Math.abs(c.low - candles[curBar - 1].close));
-      const hist = callHistory[callId] || [];
+      const hist = callHistory[key] || [];
       const prev = curBar > 0 ? hist[curBar - 1] : NaN;
       if (Number.isNaN(prev)) {
-        if (curBar + 1 < len) return recordCallHistory(callId, NaN);
+        if (curBar + 1 < len) return recordCallHistory(key, NaN);
         let sum = 0;
         for (let j = 0; j < len; j++) {
           const idx = curBar - j;
@@ -1375,28 +1612,28 @@ export function executePineScript(
             ? b.high - b.low
             : Math.max(b.high - b.low, Math.abs(b.high - candles[idx - 1].close), Math.abs(b.low - candles[idx - 1].close));
         }
-        return recordCallHistory(callId, sum / len);
+        return recordCallHistory(key, sum / len);
       }
       const alpha = 1 / len;
-      return recordCallHistory(callId, tr * alpha + prev * (1 - alpha));
+      return recordCallHistory(key, tr * alpha + prev * (1 - alpha));
     }
 
     if (path === "ta.rsi") {
       const srcExpr = getArgExpr(args, 0, "source")!;
       const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
-      if (!callExtra[callId]) callExtra[callId] = { avgG: NaN, avgL: NaN };
-      const st = callExtra[callId];
-      if (curBar === 0) return recordCallHistory(callId, NaN);
+      if (!callExtra[key]) callExtra[key] = { avgG: NaN, avgL: NaN };
+      const st = callExtra[key];
+      if (curBar === 0) return recordCallHistory(key, NaN);
       const diff = evalSeriesAt(srcExpr, curBar) - evalSeriesAt(srcExpr, curBar - 1);
       const gain = diff > 0 ? diff : 0;
       const loss = diff < 0 ? -diff : 0;
 
       if (Number.isNaN(st.avgG)) {
-        if (curBar < len) return recordCallHistory(callId, NaN);
+        if (curBar < len) return recordCallHistory(key, NaN);
         let gSum = 0, lSum = 0;
         for (let k = curBar - len + 1; k <= curBar; k++) {
           const d = evalSeriesAt(srcExpr, k) - evalSeriesAt(srcExpr, k - 1);
-          if (Number.isNaN(d)) return recordCallHistory(callId, NaN);
+          if (Number.isNaN(d)) return recordCallHistory(key, NaN);
           if (d > 0) gSum += d;
           else lSum += -d;
         }
@@ -1407,21 +1644,167 @@ export function executePineScript(
         st.avgL = (st.avgL * (len - 1) + loss) / len;
       }
       const rsiVal = st.avgL === 0 ? 100 : 100 - 100 / (1 + st.avgG / st.avgL);
-      return recordCallHistory(callId, rsiVal);
+      return recordCallHistory(key, rsiVal);
+    }
+
+    if (path === "ta.dmi") {
+      const diLen = Math.max(1, Math.round(toNum(getArg(args, 0) ?? 14)));
+      const adxLen = Math.max(1, Math.round(toNum(getArg(args, 1) ?? 14)));
+      if (!callExtra[key]) callExtra[key] = { smTr: NaN, smPlus: NaN, smMinus: NaN, dxHist: [] as number[], adx: NaN };
+      const st = callExtra[key];
+      if (curBar === 0) return [NaN, NaN, NaN];
+      const cur = candles[curBar];
+      const prev = candles[curBar - 1];
+      const tr = Math.max(cur.high - cur.low, Math.abs(cur.high - prev.close), Math.abs(cur.low - prev.close));
+      const upMove = cur.high - prev.high;
+      const dnMove = prev.low - cur.low;
+      const plusDM = upMove > dnMove && upMove > 0 ? upMove : 0;
+      const minusDM = dnMove > upMove && dnMove > 0 ? dnMove : 0;
+
+      if (Number.isNaN(st.smTr)) {
+        if (curBar < diLen) return [NaN, NaN, NaN];
+        let sTr = 0, sP = 0, sM = 0;
+        for (let k = curBar - diLen + 1; k <= curBar; k++) {
+          const c = candles[k], p = candles[k - 1];
+          sTr += Math.max(c.high - c.low, Math.abs(c.high - p.close), Math.abs(c.low - p.close));
+          const u = c.high - p.high, d = p.low - c.low;
+          sP += u > d && u > 0 ? u : 0;
+          sM += d > u && d > 0 ? d : 0;
+        }
+        st.smTr = sTr / diLen;
+        st.smPlus = sP / diLen;
+        st.smMinus = sM / diLen;
+      } else {
+        st.smTr = st.smTr - st.smTr / diLen + tr / diLen;
+        st.smPlus = st.smPlus - st.smPlus / diLen + plusDM / diLen;
+        st.smMinus = st.smMinus - st.smMinus / diLen + minusDM / diLen;
+      }
+      const dp = st.smTr > 0 ? (100 * st.smPlus) / st.smTr : 0;
+      const dm = st.smTr > 0 ? (100 * st.smMinus) / st.smTr : 0;
+      const dx = dp + dm > 0 ? (100 * Math.abs(dp - dm)) / (dp + dm) : 0;
+      st.dxHist.push(dx);
+      if (Number.isNaN(st.adx)) {
+        if (st.dxHist.length >= adxLen) {
+          const slice = st.dxHist.slice(-adxLen);
+          st.adx = slice.reduce((a: number, b: number) => a + b, 0) / adxLen;
+        }
+      } else {
+        st.adx = (st.adx * (adxLen - 1) + dx) / adxLen;
+      }
+      return [dp, dm, st.adx];
+    }
+
+    if (path === "ta.stoch") {
+      const srcExpr = getArgExpr(args, 0, "source")!;
+      const highExpr = getArgExpr(args, 1, "high")!;
+      const lowExpr = getArgExpr(args, 2, "low")!;
+      const len = Math.max(1, Math.round(toNum(getArg(args, 3, "length"))));
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
+      const src = evalSeriesAt(srcExpr, curBar);
+      let hh = -Infinity, ll = Infinity;
+      for (let j = 0; j < len; j++) {
+        const hv = evalSeriesAt(highExpr, curBar - j);
+        const lv = evalSeriesAt(lowExpr, curBar - j);
+        if (Number.isNaN(hv) || Number.isNaN(lv)) return recordCallHistory(key, NaN);
+        hh = Math.max(hh, hv);
+        ll = Math.min(ll, lv);
+      }
+      const val = hh === ll ? 50 : ((src - ll) / (hh - ll)) * 100;
+      return recordCallHistory(key, val);
+    }
+
+    if (path === "ta.wpr") {
+      const len = Math.max(1, Math.round(toNum(getArg(args, 0, "length"))));
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
+      let hh = -Infinity, ll = Infinity;
+      for (let j = 0; j < len; j++) {
+        const b = candles[curBar - j];
+        hh = Math.max(hh, b.high);
+        ll = Math.min(ll, b.low);
+      }
+      const val = hh === ll ? 0 : (-100 * (hh - candles[curBar].close)) / (hh - ll);
+      return recordCallHistory(key, val);
+    }
+
+    if (path === "ta.cci") {
+      const srcExpr = getArgExpr(args, 0, "source")!;
+      const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
+      const vals: number[] = [];
+      let sum = 0;
+      for (let j = 0; j < len; j++) {
+        const v = evalSeriesAt(srcExpr, curBar - j);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
+        vals.push(v);
+        sum += v;
+      }
+      const sma = sum / len;
+      let mad = 0;
+      for (const v of vals) mad += Math.abs(v - sma);
+      mad /= len;
+      const val = mad === 0 ? 0 : (vals[0] - sma) / (0.015 * mad);
+      return recordCallHistory(key, val);
+    }
+
+    if (path === "ta.cmo") {
+      const srcExpr = getArgExpr(args, 0, "series")!;
+      const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
+      if (curBar < len) return recordCallHistory(key, NaN);
+      let sumUp = 0, sumDn = 0;
+      for (let j = 0; j < len; j++) {
+        const d = evalSeriesAt(srcExpr, curBar - j) - evalSeriesAt(srcExpr, curBar - j - 1);
+        if (Number.isNaN(d)) return recordCallHistory(key, NaN);
+        if (d > 0) sumUp += d;
+        else sumDn += -d;
+      }
+      const val = sumUp + sumDn === 0 ? 0 : (100 * (sumUp - sumDn)) / (sumUp + sumDn);
+      return recordCallHistory(key, val);
+    }
+
+    if (path === "ta.percentrank") {
+      const srcExpr = getArgExpr(args, 0, "source")!;
+      const len = Math.max(1, Math.round(toNum(getArg(args, 1, "length"))));
+      if (curBar < len) return recordCallHistory(key, NaN);
+      const curVal = evalSeriesAt(srcExpr, curBar);
+      if (Number.isNaN(curVal)) return recordCallHistory(key, NaN);
+      let count = 0;
+      for (let j = 1; j <= len; j++) {
+        const prev = evalSeriesAt(srcExpr, curBar - j);
+        if (!Number.isNaN(prev) && prev <= curVal) count++;
+      }
+      return recordCallHistory(key, (count / len) * 100);
     }
 
     if (path === "ta.highest" || path === "ta.lowest") {
       const srcExpr = args.length >= 2 ? getArgExpr(args, 0, "source")! : ({ kind: "id", name: path === "ta.highest" ? "high" : "low" } as Expr);
       const lenArg = args.length >= 2 ? getArg(args, 1, "length") : getArg(args, 0, "length");
       const len = Math.max(1, Math.round(toNum(lenArg)));
-      if (curBar + 1 < len) return recordCallHistory(callId, NaN);
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
       let best = path === "ta.highest" ? -Infinity : Infinity;
       for (let j = 0; j < len; j++) {
         const v = evalSeriesAt(srcExpr, curBar - j);
-        if (Number.isNaN(v)) return recordCallHistory(callId, NaN);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
         best = path === "ta.highest" ? Math.max(best, v) : Math.min(best, v);
       }
-      return recordCallHistory(callId, best);
+      return recordCallHistory(key, best);
+    }
+
+    if (path === "ta.highestbars" || path === "ta.lowestbars") {
+      const srcExpr = args.length >= 2 ? getArgExpr(args, 0, "source")! : ({ kind: "id", name: path === "ta.highestbars" ? "high" : "low" } as Expr);
+      const lenArg = args.length >= 2 ? getArg(args, 1, "length") : getArg(args, 0, "length");
+      const len = Math.max(1, Math.round(toNum(lenArg)));
+      if (curBar + 1 < len) return recordCallHistory(key, NaN);
+      let best = path === "ta.highestbars" ? -Infinity : Infinity;
+      let bestOffset = 0;
+      for (let j = 0; j < len; j++) {
+        const v = evalSeriesAt(srcExpr, curBar - j);
+        if (Number.isNaN(v)) return recordCallHistory(key, NaN);
+        if (path === "ta.highestbars" ? v > best : v < best) {
+          best = v;
+          bestOffset = -j;
+        }
+      }
+      return recordCallHistory(key, bestOffset);
     }
 
     if (path === "ta.crossover" || path === "ta.crossunder" || path === "ta.cross") {
@@ -1477,13 +1860,23 @@ export function executePineScript(
       const fastLen = Math.max(1, Math.round(toNum(getArg(args, 1, "fastlen") ?? 12)));
       const slowLen = Math.max(1, Math.round(toNum(getArg(args, 2, "slowlen") ?? 26)));
       const sigLen = Math.max(1, Math.round(toNum(getArg(args, 3, "siglen") ?? 9)));
-      if (!callExtra[callId]) callExtra[callId] = { fast: NaN, slow: NaN, sig: NaN };
-      const st = callExtra[callId];
+      if (!callExtra[key]) callExtra[key] = { fast: NaN, slow: NaN, sig: NaN, seedF: [] as number[], seedS: [] as number[] };
+      const st = callExtra[key];
       const v = evalSeriesAt(srcExpr, curBar);
       if (Number.isNaN(v)) return [NaN, NaN, NaN];
-      st.fast = Number.isNaN(st.fast) ? v : v * (2 / (fastLen + 1)) + st.fast * (1 - 2 / (fastLen + 1));
-      st.slow = Number.isNaN(st.slow) ? v : v * (2 / (slowLen + 1)) + st.slow * (1 - 2 / (slowLen + 1));
-      const macdLine = curBar + 1 >= slowLen ? st.fast - st.slow : NaN;
+      st.seedF.push(v);
+      st.seedS.push(v);
+      if (Number.isNaN(st.fast)) {
+        if (st.seedF.length >= fastLen) st.fast = st.seedF.slice(-fastLen).reduce((a: number, b: number) => a + b, 0) / fastLen;
+      } else {
+        st.fast = v * (2 / (fastLen + 1)) + st.fast * (1 - 2 / (fastLen + 1));
+      }
+      if (Number.isNaN(st.slow)) {
+        if (st.seedS.length >= slowLen) st.slow = st.seedS.slice(-slowLen).reduce((a: number, b: number) => a + b, 0) / slowLen;
+      } else {
+        st.slow = v * (2 / (slowLen + 1)) + st.slow * (1 - 2 / (slowLen + 1));
+      }
+      const macdLine = !Number.isNaN(st.fast) && !Number.isNaN(st.slow) ? st.fast - st.slow : NaN;
       if (!Number.isNaN(macdLine)) {
         st.sig = Number.isNaN(st.sig) ? macdLine : macdLine * (2 / (sigLen + 1)) + st.sig * (1 - 2 / (sigLen + 1));
       }
@@ -1494,8 +1887,8 @@ export function executePineScript(
     if (path === "ta.supertrend") {
       const factor = toNum(getArg(args, 0, "factor") ?? 3);
       const atrLen = Math.max(1, Math.round(toNum(getArg(args, 1, "atrPeriod") ?? 10)));
-      if (!callExtra[callId]) callExtra[callId] = { atr: NaN, up: NaN, dn: NaN, dir: 1 };
-      const st = callExtra[callId];
+      if (!callExtra[key]) callExtra[key] = { atr: NaN, up: NaN, dn: NaN, dir: 1 };
+      const st = callExtra[key];
       const b = candles[curBar];
       const tr = curBar === 0 ? b.high - b.low : Math.max(b.high - b.low, Math.abs(b.high - candles[curBar - 1].close), Math.abs(b.low - candles[curBar - 1].close));
       st.atr = Number.isNaN(st.atr) ? tr : (st.atr * (atrLen - 1) + tr) / atrLen;
@@ -1503,12 +1896,8 @@ export function executePineScript(
       let upperBand = hl2 + factor * st.atr;
       let lowerBand = hl2 - factor * st.atr;
       const prevClose = curBar > 0 ? candles[curBar - 1].close : b.close;
-      if (!Number.isNaN(st.dn)) {
-        lowerBand = lowerBand > st.dn || prevClose < st.dn ? lowerBand : st.dn;
-      }
-      if (!Number.isNaN(st.up)) {
-        upperBand = upperBand < st.up || prevClose > st.up ? upperBand : st.up;
-      }
+      if (!Number.isNaN(st.dn)) lowerBand = lowerBand > st.dn || prevClose < st.dn ? lowerBand : st.dn;
+      if (!Number.isNaN(st.up)) upperBand = upperBand < st.up || prevClose > st.up ? upperBand : st.up;
       if (Number.isNaN(st.atr)) return [NaN, 1];
       if (st.dir === -1 && b.close < lowerBand) st.dir = 1;
       else if (st.dir === 1 && b.close > upperBand) st.dir = -1;
@@ -1520,32 +1909,50 @@ export function executePineScript(
     return NaN;
   }
 
-  function closeOpenPosition(barIdx: number, barTime: number, exitPrice: number, outcome: "TP" | "SL" | "EXIT", comment?: string) {
-    if (posSize === 0) return;
-    const dir: "LONG" | "SHORT" = posSize > 0 ? "LONG" : "SHORT";
-    const profit = dir === "LONG" ? exitPrice - posEntryPrice : posEntryPrice - exitPrice;
+  function closeSpecificSlot(slot: OpenTradeSlot, barIdx: number, barTime: number, exitPrice: number, outcome: "TP" | "SL" | "EXIT", comment?: string) {
+    openTrades = openTrades.filter((t) => t !== slot);
+    const dir = slot.direction;
+    const profit = dir === "LONG" ? exitPrice - slot.entryPrice : slot.entryPrice - exitPrice;
     const roundedExit = Number(exitPrice.toFixed(2));
 
     closedTrades.push({
-      entryBarIndex: posEntryBar,
+      entryBarIndex: slot.entryBar,
       exitBarIndex: barIdx,
-      entryTime: posEntryTime,
+      entryTime: slot.entryTime,
       exitTime: barTime,
       direction: dir,
-      entryPrice: Number(posEntryPrice.toFixed(2)),
+      entryPrice: Number(slot.entryPrice.toFixed(2)),
       exitPrice: roundedExit,
       profit: Number(profit.toFixed(2)),
-      size: posSize,
-      tpPrice: activeLimit !== undefined ? Number(activeLimit.toFixed(2)) : undefined,
-      slPrice: activeStop !== undefined ? Number(activeStop.toFixed(2)) : undefined,
+      size: dir === "LONG" ? 1 : -1,
+      tpPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
+      slPrice: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
       outcome,
+      comment: comment || slot.comment,
+      entryId: slot.id,
     });
 
     cumProfit += profit;
-    if (profit > 0) winTradesCount++;
-    else lossTradesCount++;
+    if (profit > 0) {
+      grossProfit += profit;
+      winTradesCount++;
+      curWinStreak++;
+      curLossStreak = 0;
+      maxWinStreak = Math.max(maxWinStreak, curWinStreak);
+    } else {
+      grossLoss += Math.abs(profit);
+      lossTradesCount++;
+      curLossStreak++;
+      curWinStreak = 0;
+      maxLossStreak = Math.max(maxLossStreak, curLossStreak);
+    }
+
     maxEquity = Math.max(maxEquity, cumProfit);
     maxDrawdown = Math.max(maxDrawdown, maxEquity - cumProfit);
+
+    const d = new Date(barTime);
+    const dayStr = `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+    dailyPnlMap[dayStr] = (dailyPnlMap[dayStr] || 0) + profit;
 
     const signalType: PineSignalEvent["signalType"] =
       outcome === "TP" ? "TAKE_PROFIT" : outcome === "SL" ? "STOP_LOSS" : "EXIT";
@@ -1555,33 +1962,36 @@ export function executePineScript(
       barTime,
       signalType,
       direction: dir,
-      entryPrice: Number(posEntryPrice.toFixed(2)),
+      entryPrice: Number(slot.entryPrice.toFixed(2)),
       exitPrice: roundedExit,
-      stopLoss: activeStop !== undefined ? Number(activeStop.toFixed(2)) : undefined,
-      targetPrice: activeLimit !== undefined ? Number(activeLimit.toFixed(2)) : undefined,
-      comment,
+      stopLoss: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
+      targetPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
+      comment: comment || slot.comment,
+      entryId: slot.id,
     });
-
-    posSize = 0;
-    posEntryPrice = 0;
-    posEntryTime = 0;
-    posEntryBar = -1;
-    posEntryId = "";
-    activeLimit = undefined;
-    activeStop = undefined;
   }
 
-  function execStmt(stmt: Stmt) {
+  function execStmt(stmt: Stmt): any {
     switch (stmt.kind) {
+      case "fndef": {
+        userFns[stmt.name] = stmt;
+        return NaN;
+      }
+
       case "assign": {
-        // If `var` and already initialized (curBar > 0 and history was already created), skip initial declaration
-        if (stmt.isVar && stmt.mode === "decl" && stmt.targets.every((t) => t in varValues && varPersistent.has(t))) {
-          return;
+        if (stmt.isVar && stmt.mode === "decl") {
+          if (localScopes.length > 0) {
+            const fKey = fnCallPrefixStack[fnCallPrefixStack.length - 1];
+            const fSt = fKey ? fnCallStates[fKey] : undefined;
+            if (fSt && stmt.targets.every((t) => fSt.varPersistent.has(t))) return NaN;
+          } else if (stmt.targets.every((t) => t in varValues && varPersistent.has(t))) {
+            return NaN;
+          }
         }
         const val = evalExpr(stmt.expr);
         if (stmt.targets.length > 1 && Array.isArray(val)) {
-          stmt.targets.forEach((tgt, i) => setVar(tgt, val[i], stmt.isVar));
-          return;
+          stmt.targets.forEach((tgt, i) => setVar(tgt, val[i], stmt.isVar, stmt.mode));
+          return val;
         }
         const name = stmt.targets[0];
         if (stmt.mode === "comp" && stmt.compOp) {
@@ -1593,50 +2003,50 @@ export function executePineScript(
             : stmt.compOp === "-" ? cur - rhs
             : stmt.compOp === "*" ? cur * rhs
             : rhs === 0 ? NaN : cur / rhs;
-          setVar(name, next, stmt.isVar);
-        } else {
-          setVar(name, val, stmt.isVar);
+          setVar(name, next, stmt.isVar, stmt.mode);
+          return next;
         }
-        return;
+        setVar(name, val, stmt.isVar, stmt.mode);
+        return val;
       }
 
       case "if": {
+        let lastVal: any = NaN;
         for (const br of stmt.branches) {
           if (br.cond === null || toBool(evalExpr(br.cond))) {
-            for (const s of br.body) execStmt(s);
+            for (const s of br.body) lastVal = execStmt(s);
             break;
           }
         }
-        return;
+        return lastVal;
       }
 
       case "for": {
         const s = Math.round(toNum(evalExpr(stmt.start)));
         const e = Math.round(toNum(evalExpr(stmt.end)));
         const step = stmt.step ? Math.round(toNum(evalExpr(stmt.step))) : 1;
-        if (Number.isNaN(s) || Number.isNaN(e) || step === 0) return;
+        if (Number.isNaN(s) || Number.isNaN(e) || step === 0) return NaN;
         let guard = 0;
+        let lastVal: any = NaN;
         for (let v = s; step > 0 ? v <= e : v >= e; v += step) {
           if (++guard > 2000) break;
-          setVar(stmt.varName, v, false);
-          for (const inner of stmt.body) execStmt(inner);
+          setVar(stmt.varName, v, false, "decl");
+          for (const inner of stmt.body) lastVal = execStmt(inner);
         }
-        return;
+        return lastVal;
       }
 
       case "expr": {
-        evalExpr(stmt.expr);
-        return;
+        return evalExpr(stmt.expr);
       }
     }
   }
 
-  // Run bar-by-bar simulation across all candles
   for (let i = 0; i < candles.length; i++) {
     curBar = i;
     const bar = candles[i];
 
-    // 1. Carry forward persistent `var` values into bar `i`
+    // 1. Carry forward persistent `var` globals into bar `i`
     for (const vName of varPersistent) {
       if (vName in varValues) {
         if (!varHistory[vName]) varHistory[vName] = [];
@@ -1645,39 +2055,76 @@ export function executePineScript(
       }
     }
 
-    // 2. Check open position bracket exits (TP/SL) on bar `i` BEFORE evaluating bar `i` entries
-    if (posSize === 1) {
-      if (activeLimit !== undefined && bar.high >= activeLimit) {
-        closeOpenPosition(i, bar.time, activeLimit, "TP", "TP HIT");
-      } else if (activeStop !== undefined && bar.low <= activeStop) {
-        closeOpenPosition(i, bar.time, activeStop, "SL", "SL HIT");
-      }
-    } else if (posSize === -1) {
-      if (activeLimit !== undefined && bar.low <= activeLimit) {
-        closeOpenPosition(i, bar.time, activeLimit, "TP", "TP HIT");
-      } else if (activeStop !== undefined && bar.high >= activeStop) {
-        closeOpenPosition(i, bar.time, activeStop, "SL", "SL HIT");
+    // 2. Evaluate open positions against bar high/low (conservative: check SL before TP if both touched in single bar)
+    const snapshot = [...openTrades];
+    for (const slot of snapshot) {
+      if (slot.direction === "LONG") {
+        if (slot.stop !== undefined && bar.low <= slot.stop) {
+          closeSpecificSlot(slot, i, bar.time, slot.stop, "SL", "SL HIT");
+        } else if (slot.limit !== undefined && bar.high >= slot.limit) {
+          closeSpecificSlot(slot, i, bar.time, slot.limit, "TP", "TP HIT");
+        }
+      } else {
+        if (slot.stop !== undefined && bar.high >= slot.stop) {
+          closeSpecificSlot(slot, i, bar.time, slot.stop, "SL", "SL HIT");
+        } else if (slot.limit !== undefined && bar.low <= slot.limit) {
+          closeSpecificSlot(slot, i, bar.time, slot.limit, "TP", "TP HIT");
+        }
       }
     }
 
-    // 3. Execute all top-level statements for bar `i`
+    // 3. Execute script statements on bar `i`
     for (const stmt of ast) {
       execStmt(stmt);
     }
   }
+
+  const totalTrades = closedTrades.length;
+  const winRate = totalTrades > 0 ? Number(((winTradesCount / totalTrades) * 100).toFixed(2)) : 0;
+  const pf = grossLoss > 0 ? Number((grossProfit / grossLoss).toFixed(2)) : (grossProfit > 0 ? 999 : 0);
+  const calmarRatio = maxDrawdown > 0 ? Number((cumProfit / maxDrawdown).toFixed(2)) : 0;
+  const maxDayPnl = Object.values(dailyPnlMap).reduce((m, v) => Math.max(m, v), 0);
+  const maxDaySharePct = cumProfit > 0 ? Number(((maxDayPnl / cumProfit) * 100).toFixed(1)) : 0;
+
+  const longList = closedTrades.filter((t) => t.direction === "LONG");
+  const shortList = closedTrades.filter((t) => t.direction === "SHORT");
+
+  const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? 1 : -1), 0);
+  const latestOpen = openTrades[openTrades.length - 1];
 
   return {
     success: true,
     strategyName,
     events,
     closedTrades,
+    metrics: {
+      totalTrades,
+      wins: winTradesCount,
+      losses: lossTradesCount,
+      winRate,
+      netProfit: Number(cumProfit.toFixed(2)),
+      grossProfit: Number(grossProfit.toFixed(2)),
+      grossLoss: Number(grossLoss.toFixed(2)),
+      profitFactor: pf,
+      maxDrawdown: Number(maxDrawdown.toFixed(2)),
+      calmarRatio,
+      maxWinStreak,
+      maxLossStreak,
+      maxDayPnl: Number(maxDayPnl.toFixed(2)),
+      maxDaySharePct,
+      longTrades: longList.length,
+      longWins: longList.filter((t) => t.profit > 0).length,
+      shortTrades: shortList.length,
+      shortWins: shortList.filter((t) => t.profit > 0).length,
+    },
     finalPosition: {
-      size: posSize,
-      entryPrice: posSize !== 0 ? Number(posEntryPrice.toFixed(2)) : 0,
-      entryTime: posSize !== 0 ? posEntryTime : 0,
-      entryBarIndex: posSize !== 0 ? posEntryBar : -1,
-      currTP: activeLimit !== undefined ? Number(activeLimit.toFixed(2)) : undefined,
-      currSL: activeStop !== undefined ? Number(activeStop.toFixed(2)) : undefined,
+      size: netPosSize,
+      openCount: openTrades.length,
+      entryPrice: latestOpen ? Number(latestOpen.entryPrice.toFixed(2)) : 0,
+      entryTime: latestOpen ? latestOpen.entryTime : 0,
+      entryBarIndex: latestOpen ? latestOpen.entryBar : -1,
+      currTP: latestOpen?.limit !== undefined ? Number(latestOpen.limit.toFixed(2)) : undefined,
+      currSL: latestOpen?.stop !== undefined ? Number(latestOpen.stop.toFixed(2)) : undefined,
     },
     plots: Object.values(plotSeries),
   };

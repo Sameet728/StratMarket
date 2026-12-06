@@ -168,7 +168,8 @@ export async function reconcileAllPublicStrategies(): Promise<ReconciliationRepo
 
   isReconciling = true;
   try {
-    const publicStrategies = ["PS-01", "PS-02", "PS-03"];
+    const activePublic = await db.getStrategies({ type: "Pine Script", includeDrafts: false });
+    const publicStrategies = activePublic.map((s) => s.id);
     const reports: ReconciliationReport[] = [];
 
     for (const sid of publicStrategies) {

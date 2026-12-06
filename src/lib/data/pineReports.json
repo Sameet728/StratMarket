@@ -1888,5 +1888,2390 @@
         "2026": 35
       }
     }
+  },
+  "sm-01": {
+    "folder": "Pine_SM-01",
+    "num": 1,
+    "slug": "sm-01",
+    "id": "SM-01",
+    "titleRaw": "Quantile Median Channel 1:2 (Strict 1:2 RR · 2.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+84.00R",
+        "label": "Net Return (+$1176)"
+      },
+      {
+        "val": "22.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "2.00R ($28)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "91.67%",
+        "label": "Win Rate (44W / 4L)"
+      }
+    ],
+    "mechLede": "Nonparametric quantile medians and IQR dispersion envelopes resist outlier candle spikes on Spot Gold, capturing clean statistical reversions at strict 1:2.0 risk-reward.",
+    "mechRows": [
+      {
+        "engine": "[IQR28] Signal Engine",
+        "weight": "8 trades (16.7%)",
+        "soloPnl": "+16.0R ($224)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "8W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[MED28] Signal Engine",
+        "weight": "2 trades (4.2%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[MED36] Signal Engine",
+        "weight": "6 trades (12.5%)",
+        "soloPnl": "+12.0R ($168)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "6W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[PR28] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+10.0R ($140)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "5W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[IQR36] Signal Engine",
+        "weight": "4 trades (8.3%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[IQR21] Signal Engine",
+        "weight": "6 trades (12.5%)",
+        "soloPnl": "+9.0R ($126)",
+        "soloPf": "10.00",
+        "soloDd": "1.00R",
+        "role": "5W / 1L · 83.3% Win Rate"
+      },
+      {
+        "engine": "[PR60] Signal Engine",
+        "weight": "3 trades (6.3%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[PR16] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[PR12] Signal Engine",
+        "weight": "3 trades (6.3%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[IQR15] Signal Engine",
+        "weight": "4 trades (8.3%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[PR36] Signal Engine",
+        "weight": "2 trades (4.2%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) with confirmed candle close execution and conservative intrabar SL-first fills.",
+    "kpis": [
+      {
+        "val": "+84.00R",
+        "label": "Realized Net Return (+$1176)"
+      },
+      {
+        "val": "22.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "48",
+        "label": "Total Closed Trades (44W / 4L)"
+      },
+      {
+        "val": "91.67%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "2.00R ($28.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "42.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "20 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "2 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.75R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "7.1%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "3/3 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "48 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "44 trades (91.67%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "4 trades (8.33%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "20 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "2 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "22.00"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "42.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "2.00R ($28.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "91.67%",
+      "winRate": "91.67%",
+      "lossRate": "8.33%",
+      "expectancy": "+1.75R / trade",
+      "totalTrades": 48,
+      "totalPnl": "+84.00R (+$1176.00)",
+      "maxConsecWins": 20,
+      "maxConsecLosses": 2,
+      "profitFactor": "22.00",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 44,
+          "pct": 91.67
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 4,
+          "pct": 8.3
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "19 (39.6%)",
+      "pnl": "+32.00R",
+      "winRate": "89.47%",
+      "pf": "17.00"
+    },
+    "shortStats": {
+      "trades": "29 (60.4%)",
+      "pnl": "+52.00R",
+      "winRate": "93.10%",
+      "pf": "27.00"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "11",
+        "pnl": "+22.0R ($308)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "14",
+        "pnl": "+25.0R ($350)",
+        "winRate": "92.86%",
+        "pf": "26.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "23",
+        "pnl": "+37.0R ($518)",
+        "winRate": "86.96%",
+        "pf": "13.33",
+        "dd": "2.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "48",
+        "wl": "44 / 4",
+        "winRate": "91.67%",
+        "pnl": "+84.00R (+$1176)",
+        "returnPct": "+84.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          84
+        ]
+      ],
+      "mx": 97,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          22,
+          25,
+          37,
+          null
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          11,
+          14,
+          23,
+          0
+        ]
+      },
+      "tot": {
+        "2026": 84
+      },
+      "tc": {
+        "2026": 48
+      }
+    }
+  },
+  "sm-02": {
+    "folder": "Pine_SM-02",
+    "num": 2,
+    "slug": "sm-02",
+    "id": "SM-02",
+    "titleRaw": "Anchored VWAP Fair Value 1:2 (Strict 1:2 RR · 1.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+80.00R",
+        "label": "Net Return (+$1120)"
+      },
+      {
+        "val": "14.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "1.00R ($14)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "87.76%",
+        "label": "Win Rate (43W / 6L)"
+      }
+    ],
+    "mechLede": "Institutional order flow anchors execution benchmarks to session and weekly VWAP fair-value bands; extreme sigma excursions revert rapidly toward volume-weighted equilibrium.",
+    "mechRows": [
+      {
+        "engine": "[VW96-X] Signal Engine",
+        "weight": "4 trades (8.2%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[VWW-Z] Signal Engine",
+        "weight": "5 trades (10.2%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[VW6-A] Signal Engine",
+        "weight": "11 trades (22.4%)",
+        "soloPnl": "+16.0R ($224)",
+        "soloPf": "9.00",
+        "soloDd": "1.00R",
+        "role": "9W / 2L · 81.8% Win Rate"
+      },
+      {
+        "engine": "[VW11-Z] Signal Engine",
+        "weight": "5 trades (10.2%)",
+        "soloPnl": "+10.0R ($140)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "5W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[VW6-Z] Signal Engine",
+        "weight": "9 trades (18.4%)",
+        "soloPnl": "+15.0R ($210)",
+        "soloPf": "16.00",
+        "soloDd": "1.00R",
+        "role": "8W / 1L · 88.9% Win Rate"
+      },
+      {
+        "engine": "[VW48-Z] Signal Engine",
+        "weight": "2 trades (4.1%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[VW13-Z] Signal Engine",
+        "weight": "3 trades (6.1%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[VW11-A] Signal Engine",
+        "weight": "4 trades (8.2%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[VWW-X] Signal Engine",
+        "weight": "4 trades (8.2%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[VW13-A] Signal Engine",
+        "weight": "2 trades (4.1%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) across multi-session London, NY, and weekly VWAP anchors.",
+    "kpis": [
+      {
+        "val": "+80.00R",
+        "label": "Realized Net Return (+$1120)"
+      },
+      {
+        "val": "14.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "49",
+        "label": "Total Closed Trades (43W / 6L)"
+      },
+      {
+        "val": "87.76%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "1.00R ($14.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "80.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "19 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "1 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.63R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "7.5%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "49 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "43 trades (87.76%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "6 trades (12.24%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "19 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "1 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "14.33"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "80.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "1.00R ($14.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "87.76%",
+      "winRate": "87.76%",
+      "lossRate": "12.24%",
+      "expectancy": "+1.63R / trade",
+      "totalTrades": 49,
+      "totalPnl": "+80.00R (+$1120.00)",
+      "maxConsecWins": 19,
+      "maxConsecLosses": 1,
+      "profitFactor": "14.33",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 43,
+          "pct": 87.76
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 6,
+          "pct": 12.2
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "19 (38.8%)",
+      "pnl": "+32.00R",
+      "winRate": "89.47%",
+      "pf": "17.00"
+    },
+    "shortStats": {
+      "trades": "30 (61.2%)",
+      "pnl": "+48.00R",
+      "winRate": "86.67%",
+      "pf": "13.00"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "12",
+        "pnl": "+21.0R ($294)",
+        "winRate": "91.67%",
+        "pf": "22.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "14",
+        "pnl": "+22.0R ($308)",
+        "winRate": "85.71%",
+        "pf": "12.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "21",
+        "pnl": "+36.0R ($504)",
+        "winRate": "90.48%",
+        "pf": "19.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "2",
+        "pnl": "+1.0R ($14)",
+        "winRate": "50.00%",
+        "pf": "2.00",
+        "dd": "1.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "49",
+        "wl": "43 / 6",
+        "winRate": "87.76%",
+        "pnl": "+80.00R (+$1120)",
+        "returnPct": "+80.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          80
+        ]
+      ],
+      "mx": 92,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          21,
+          22,
+          36,
+          1
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          12,
+          14,
+          21,
+          2
+        ]
+      },
+      "tot": {
+        "2026": 80
+      },
+      "tc": {
+        "2026": 49
+      }
+    }
+  },
+  "sm-03": {
+    "folder": "Pine_SM-03",
+    "num": 3,
+    "slug": "sm-03",
+    "id": "SM-03",
+    "titleRaw": "LinReg Channel Institutional 1:2 (Strict 1:2 RR · 2.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+78.00R",
+        "label": "Net Return (+$1092)"
+      },
+      {
+        "val": "14.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "2.00R ($28)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "87.5%",
+        "label": "Win Rate (42W / 6L)"
+      }
+    ],
+    "mechLede": "De-trended ordinary least-squares regression residuals identify trend-aligned pullbacks and channel overextensions with high directional consistency on XAUUSD.",
+    "mechRows": [
+      {
+        "engine": "[LR60-Z] Signal Engine",
+        "weight": "4 trades (8.3%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[LR28-S] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[LR80-H] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[LR60-S] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[LR80-S] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[LR80-Z] Signal Engine",
+        "weight": "3 trades (6.3%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[LR48-S] Signal Engine",
+        "weight": "4 trades (8.3%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[LR14-Z] Signal Engine",
+        "weight": "6 trades (12.5%)",
+        "soloPnl": "+9.0R ($126)",
+        "soloPf": "10.00",
+        "soloDd": "1.00R",
+        "role": "5W / 1L · 83.3% Win Rate"
+      },
+      {
+        "engine": "[LR10-S] Signal Engine",
+        "weight": "5 trades (10.4%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[LR28-Z] Signal Engine",
+        "weight": "4 trades (8.3%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[LR10-Z] Signal Engine",
+        "weight": "2 trades (4.2%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) using 10-to-80 bar least-squares regression windows.",
+    "kpis": [
+      {
+        "val": "+78.00R",
+        "label": "Realized Net Return (+$1092)"
+      },
+      {
+        "val": "14.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "48",
+        "label": "Total Closed Trades (42W / 6L)"
+      },
+      {
+        "val": "87.5%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "2.00R ($28.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "39.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "14 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "2 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.63R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "12.8%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "48 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "42 trades (87.5%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "6 trades (12.50%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "14 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "2 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "14.00"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "39.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "2.00R ($28.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "87.5%",
+      "winRate": "87.5%",
+      "lossRate": "12.50%",
+      "expectancy": "+1.63R / trade",
+      "totalTrades": 48,
+      "totalPnl": "+78.00R (+$1092.00)",
+      "maxConsecWins": 14,
+      "maxConsecLosses": 2,
+      "profitFactor": "14.00",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 42,
+          "pct": 87.5
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 6,
+          "pct": 12.5
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "39 (81.3%)",
+      "pnl": "+63.00R",
+      "winRate": "87.18%",
+      "pf": "13.60"
+    },
+    "shortStats": {
+      "trades": "9 (18.8%)",
+      "pnl": "+15.00R",
+      "winRate": "88.89%",
+      "pf": "16.00"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "17",
+        "pnl": "+28.0R ($392)",
+        "winRate": "88.24%",
+        "pf": "15.00",
+        "dd": "2.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "14",
+        "pnl": "+22.0R ($308)",
+        "winRate": "85.71%",
+        "pf": "12.00",
+        "dd": "2.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "11",
+        "pnl": "+19.0R ($266)",
+        "winRate": "90.91%",
+        "pf": "20.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "6",
+        "pnl": "+9.0R ($126)",
+        "winRate": "83.33%",
+        "pf": "10.00",
+        "dd": "1.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "48",
+        "wl": "42 / 6",
+        "winRate": "87.5%",
+        "pnl": "+78.00R (+$1092)",
+        "returnPct": "+78.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          78
+        ]
+      ],
+      "mx": 90,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          28,
+          22,
+          19,
+          9
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          17,
+          14,
+          11,
+          6
+        ]
+      },
+      "tot": {
+        "2026": 78
+      },
+      "tc": {
+        "2026": 48
+      }
+    }
+  },
+  "sm-04": {
+    "folder": "Pine_SM-04",
+    "num": 4,
+    "slug": "sm-04",
+    "id": "SM-04",
+    "titleRaw": "Adaptive 10-Engine Regime 1:2 (Strict 1:2 RR · 1.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+74.00R",
+        "label": "Net Return (+$1036)"
+      },
+      {
+        "val": "13.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "1.00R ($14)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "86.96%",
+        "label": "Win Rate (40W / 6L)"
+      }
+    ],
+    "mechLede": "Orthogonal sub-engines gated by ADX, EMA regime boundaries, and Asian liquidity sweeps harvest alpha across both trending and mean-reverting gold regimes with 1.00R closed drawdown.",
+    "mechRows": [
+      {
+        "engine": "[RSI3] Signal Engine",
+        "weight": "5 trades (10.9%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[BB28] Signal Engine",
+        "weight": "10 trades (21.7%)",
+        "soloPnl": "+14.0R ($196)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "8W / 2L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[STOCH] Signal Engine",
+        "weight": "9 trades (19.6%)",
+        "soloPnl": "+15.0R ($210)",
+        "soloPf": "16.00",
+        "soloDd": "1.00R",
+        "role": "8W / 1L · 88.9% Win Rate"
+      },
+      {
+        "engine": "[CCI] Signal Engine",
+        "weight": "3 trades (6.5%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[SWEEP] Signal Engine",
+        "weight": "6 trades (13.0%)",
+        "soloPnl": "+12.0R ($168)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "6W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[KC] Signal Engine",
+        "weight": "3 trades (6.5%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[OSC14] Signal Engine",
+        "weight": "3 trades (6.5%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[DON] Signal Engine",
+        "weight": "4 trades (8.7%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[MACD] Signal Engine",
+        "weight": "2 trades (4.3%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[FVG] Signal Engine",
+        "weight": "1 trades (2.2%)",
+        "soloPnl": "+2.0R ($28)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "1W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) with 10/10 engines active and 100% green months.",
+    "kpis": [
+      {
+        "val": "+74.00R",
+        "label": "Realized Net Return (+$1036)"
+      },
+      {
+        "val": "13.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "46",
+        "label": "Total Closed Trades (40W / 6L)"
+      },
+      {
+        "val": "86.96%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "1.00R ($14.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "74.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "11 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "1 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.61R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "8.1%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "46 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "40 trades (86.96%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "6 trades (13.04%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "11 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "1 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "13.33"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "74.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "1.00R ($14.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "86.96%",
+      "winRate": "86.96%",
+      "lossRate": "13.04%",
+      "expectancy": "+1.61R / trade",
+      "totalTrades": 46,
+      "totalPnl": "+74.00R (+$1036.00)",
+      "maxConsecWins": 11,
+      "maxConsecLosses": 1,
+      "profitFactor": "13.33",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 40,
+          "pct": 86.96
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 6,
+          "pct": 13
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "15 (32.6%)",
+      "pnl": "+24.00R",
+      "winRate": "86.67%",
+      "pf": "13.00"
+    },
+    "shortStats": {
+      "trades": "31 (67.4%)",
+      "pnl": "+50.00R",
+      "winRate": "87.10%",
+      "pf": "13.50"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "13",
+        "pnl": "+23.0R ($322)",
+        "winRate": "92.31%",
+        "pf": "24.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "16",
+        "pnl": "+23.0R ($322)",
+        "winRate": "81.25%",
+        "pf": "8.67",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "14",
+        "pnl": "+22.0R ($308)",
+        "winRate": "85.71%",
+        "pf": "12.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "3",
+        "pnl": "+6.0R ($84)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "46",
+        "wl": "40 / 6",
+        "winRate": "86.96%",
+        "pnl": "+74.00R (+$1036)",
+        "returnPct": "+74.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          74
+        ]
+      ],
+      "mx": 86,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          23,
+          23,
+          22,
+          6
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          13,
+          16,
+          14,
+          3
+        ]
+      },
+      "tot": {
+        "2026": 74
+      },
+      "tc": {
+        "2026": 46
+      }
+    }
+  },
+  "sm-05": {
+    "folder": "Pine_SM-05",
+    "num": 5,
+    "slug": "sm-05",
+    "id": "SM-05",
+    "titleRaw": "Williams %R Pivot Exhaustion 1:2 (Strict 1:2 RR · 2.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+72.00R",
+        "label": "Net Return (+$1008)"
+      },
+      {
+        "val": "13.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "2.00R ($28)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "86.67%",
+        "label": "Win Rate (39W / 6L)"
+      }
+    ],
+    "mechLede": "Williams %R hooks firing at institutional daily floor pivot levels (PP, R1, S1) pinpoint intraday liquidity rejections with asymmetric 1:2.0 reward capture.",
+    "mechRows": [
+      {
+        "engine": "[WPR10-H] Signal Engine",
+        "weight": "8 trades (17.8%)",
+        "soloPnl": "+13.0R ($182)",
+        "soloPf": "14.00",
+        "soloDd": "1.00R",
+        "role": "7W / 1L · 87.5% Win Rate"
+      },
+      {
+        "engine": "[PIV-PP] Signal Engine",
+        "weight": "3 trades (6.7%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[WPR35-X] Signal Engine",
+        "weight": "6 trades (13.3%)",
+        "soloPnl": "+9.0R ($126)",
+        "soloPf": "10.00",
+        "soloDd": "1.00R",
+        "role": "5W / 1L · 83.3% Win Rate"
+      },
+      {
+        "engine": "[PIV-R1] Signal Engine",
+        "weight": "4 trades (8.9%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[WPR10-X] Signal Engine",
+        "weight": "5 trades (11.1%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[WPR14-X] Signal Engine",
+        "weight": "4 trades (8.9%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[WPR22-X] Signal Engine",
+        "weight": "4 trades (8.9%)",
+        "soloPnl": "+8.0R ($112)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "4W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[WPR7-X] Signal Engine",
+        "weight": "3 trades (6.7%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[WPR18-X] Signal Engine",
+        "weight": "3 trades (6.7%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[WPR28-X] Signal Engine",
+        "weight": "2 trades (4.4%)",
+        "soloPnl": "+4.0R ($56)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "2W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[WPR22-H] Signal Engine",
+        "weight": "3 trades (6.7%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) combining WPR(7–35) hooks and UTC prior-day floor pivots.",
+    "kpis": [
+      {
+        "val": "+72.00R",
+        "label": "Realized Net Return (+$1008)"
+      },
+      {
+        "val": "13.00",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "45",
+        "label": "Total Closed Trades (39W / 6L)"
+      },
+      {
+        "val": "86.67%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "2.00R ($28.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "36.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "16 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "2 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.60R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "11.1%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "45 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "39 trades (86.67%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "6 trades (13.33%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "16 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "2 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "13.00"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "36.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "2.00R ($28.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "86.67%",
+      "winRate": "86.67%",
+      "lossRate": "13.33%",
+      "expectancy": "+1.60R / trade",
+      "totalTrades": 45,
+      "totalPnl": "+72.00R (+$1008.00)",
+      "maxConsecWins": 16,
+      "maxConsecLosses": 2,
+      "profitFactor": "13.00",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 39,
+          "pct": 86.67
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 6,
+          "pct": 13.3
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "18 (40.0%)",
+      "pnl": "+27.00R",
+      "winRate": "83.33%",
+      "pf": "10.00"
+    },
+    "shortStats": {
+      "trades": "27 (60.0%)",
+      "pnl": "+45.00R",
+      "winRate": "88.89%",
+      "pf": "16.00"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "10",
+        "pnl": "+17.0R ($238)",
+        "winRate": "90.00%",
+        "pf": "18.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "15",
+        "pnl": "+24.0R ($336)",
+        "winRate": "86.67%",
+        "pf": "13.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "19",
+        "pnl": "+29.0R ($406)",
+        "winRate": "84.21%",
+        "pf": "10.67",
+        "dd": "2.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "1",
+        "pnl": "+2.0R ($28)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "45",
+        "wl": "39 / 6",
+        "winRate": "86.67%",
+        "pnl": "+72.00R (+$1008)",
+        "returnPct": "+72.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          72
+        ]
+      ],
+      "mx": 83,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          17,
+          24,
+          29,
+          2
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          10,
+          15,
+          19,
+          1
+        ]
+      },
+      "tot": {
+        "2026": 72
+      },
+      "tc": {
+        "2026": 45
+      }
+    }
+  },
+  "sm-06": {
+    "folder": "Pine_SM-06",
+    "num": 6,
+    "slug": "sm-06",
+    "id": "SM-06",
+    "titleRaw": "Fisher CMO Aroon Matrix 1:2 (Strict 1:2 RR · 1.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+68.00R",
+        "label": "Net Return (+$952)"
+      },
+      {
+        "val": "12.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "1.00R ($14)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "86.05%",
+        "label": "Win Rate (37W / 6L)"
+      }
+    ],
+    "mechLede": "Gaussian-normalized Fisher inflections and Chande Momentum extreme hooks isolate cycle turning points along macro EMA direction with only 1.00R closed drawdown.",
+    "mechRows": [
+      {
+        "engine": "[CMO28-X] Signal Engine",
+        "weight": "4 trades (9.3%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[FISH8] Signal Engine",
+        "weight": "4 trades (9.3%)",
+        "soloPnl": "+5.0R ($70)",
+        "soloPf": "6.00",
+        "soloDd": "1.00R",
+        "role": "3W / 1L · 75.0% Win Rate"
+      },
+      {
+        "engine": "[CMO8-X] Signal Engine",
+        "weight": "5 trades (11.6%)",
+        "soloPnl": "+10.0R ($140)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "5W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[AROON14] Signal Engine",
+        "weight": "6 trades (14.0%)",
+        "soloPnl": "+9.0R ($126)",
+        "soloPf": "10.00",
+        "soloDd": "1.00R",
+        "role": "5W / 1L · 83.3% Win Rate"
+      },
+      {
+        "engine": "[CMO14-X] Signal Engine",
+        "weight": "5 trades (11.6%)",
+        "soloPnl": "+10.0R ($140)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "5W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[CMO28-H] Signal Engine",
+        "weight": "5 trades (11.6%)",
+        "soloPnl": "+10.0R ($140)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "5W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[FISH10] Signal Engine",
+        "weight": "5 trades (11.6%)",
+        "soloPnl": "+7.0R ($98)",
+        "soloPf": "8.00",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[CMO20-X] Signal Engine",
+        "weight": "3 trades (7.0%)",
+        "soloPnl": "+6.0R ($84)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[FISH14] Signal Engine",
+        "weight": "3 trades (7.0%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      },
+      {
+        "engine": "[CMO10-X] Signal Engine",
+        "weight": "3 trades (7.0%)",
+        "soloPnl": "+3.0R ($42)",
+        "soloPf": "4.00",
+        "soloDd": "1.00R",
+        "role": "2W / 1L · 66.7% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) with 100% profitable months (Sep–Dec 2026).",
+    "kpis": [
+      {
+        "val": "+68.00R",
+        "label": "Realized Net Return (+$952)"
+      },
+      {
+        "val": "12.33",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "43",
+        "label": "Total Closed Trades (37W / 6L)"
+      },
+      {
+        "val": "86.05%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Payoff Ratio (+$28.00 TP / -$14.00 SL)"
+      },
+      {
+        "val": "1.00R ($14.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "68.00",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "11 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "1 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+1.58R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "8.8%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "43 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "37 trades (86.05%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "6 trades (13.95%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "11 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "1 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+2.00R (+$28.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.00)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "12.33"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "68.00"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "1.00R ($14.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+2.00R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.3%",
+      "actualWinRate": "86.05%",
+      "winRate": "86.05%",
+      "lossRate": "13.95%",
+      "expectancy": "+1.58R / trade",
+      "totalTrades": 43,
+      "totalPnl": "+68.00R (+$952.00)",
+      "maxConsecWins": 11,
+      "maxConsecLosses": 1,
+      "profitFactor": "12.33",
+      "avgR": "2.00R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 37,
+          "pct": 86.05
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "-1R Loss",
+          "count": 6,
+          "pct": 14
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "10 (23.3%)",
+      "pnl": "+20.00R",
+      "winRate": "100.00%",
+      "pf": "∞"
+    },
+    "shortStats": {
+      "trades": "33 (76.7%)",
+      "pnl": "+48.00R",
+      "winRate": "81.82%",
+      "pf": "9.00"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "7",
+        "pnl": "+14.0R ($196)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "14",
+        "pnl": "+19.0R ($266)",
+        "winRate": "78.57%",
+        "pf": "7.33",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "21",
+        "pnl": "+33.0R ($462)",
+        "winRate": "85.71%",
+        "pf": "12.00",
+        "dd": "1.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "1",
+        "pnl": "+2.0R ($28)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "43",
+        "wl": "37 / 6",
+        "winRate": "86.05%",
+        "pnl": "+68.00R (+$952)",
+        "returnPct": "+68.0%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          68
+        ]
+      ],
+      "mx": 79,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          14,
+          19,
+          33,
+          2
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          7,
+          14,
+          21,
+          1
+        ]
+      },
+      "tot": {
+        "2026": 68
+      },
+      "tc": {
+        "2026": 43
+      }
+    }
+  },
+  "sm-07": {
+    "folder": "Pine_SM-07",
+    "num": 7,
+    "slug": "sm-07",
+    "id": "SM-07",
+    "titleRaw": "High-Frequency Bull & Macro 8-Engine (High-Frequency · 2.0R DD)",
+    "subtitle": "StratMarket Quantitative Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. August 31 to December 4, 2026 (6,320 bars). Fixed 1-oz position sizing.",
+    "bigStats": [
+      {
+        "val": "+41.66R",
+        "label": "Net Return (+$604)"
+      },
+      {
+        "val": "6.21",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "2.00R ($29)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "85.71%",
+        "label": "Win Rate (48W / 8L)"
+      }
+    ],
+    "mechLede": "Pairing DI-aligned EMA21 trend pullbacks with Asian range sweeps, capitulation snaps, and FVG mitigations maximizes high-probability opportunity frequency without violating 1 loss/day prop rules.",
+    "mechRows": [
+      {
+        "engine": "[SNAP] Signal Engine",
+        "weight": "7 trades (12.5%)",
+        "soloPnl": "+7.2R ($105)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "7W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[BB] Signal Engine",
+        "weight": "23 trades (41.1%)",
+        "soloPnl": "+19.7R ($286)",
+        "soloPf": "10.86",
+        "soloDd": "1.00R",
+        "role": "21W / 2L · 91.3% Win Rate"
+      },
+      {
+        "engine": "[SWEEP] Signal Engine",
+        "weight": "11 trades (19.6%)",
+        "soloPnl": "+3.2R ($47)",
+        "soloPf": "1.81",
+        "soloDd": "1.00R",
+        "role": "7W / 4L · 63.6% Win Rate"
+      },
+      {
+        "engine": "[STOCH] Signal Engine",
+        "weight": "5 trades (8.9%)",
+        "soloPnl": "+3.1R ($46)",
+        "soloPf": "4.14",
+        "soloDd": "1.00R",
+        "role": "4W / 1L · 80.0% Win Rate"
+      },
+      {
+        "engine": "[KC] Signal Engine",
+        "weight": "3 trades (5.4%)",
+        "soloPnl": "+3.1R ($45)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "3W / 0L · 100.0% Win Rate"
+      },
+      {
+        "engine": "[TREND] Signal Engine",
+        "weight": "6 trades (10.7%)",
+        "soloPnl": "+4.2R ($61)",
+        "soloPf": "5.17",
+        "soloDd": "1.00R",
+        "role": "5W / 1L · 83.3% Win Rate"
+      },
+      {
+        "engine": "[FVG] Signal Engine",
+        "weight": "1 trades (1.8%)",
+        "soloPnl": "+1.0R ($15)",
+        "soloPf": "∞",
+        "soloDd": "0.00R",
+        "role": "1W / 0L · 100.0% Win Rate"
+      }
+    ],
+    "kpiLede": "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD 15M bars (Aug 31 – Dec 4, 2026) across 8 orthogonal long and short engines.",
+    "kpis": [
+      {
+        "val": "+41.66R",
+        "label": "Realized Net Return (+$604)"
+      },
+      {
+        "val": "6.21",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "56",
+        "label": "Total Closed Trades (48W / 8L)"
+      },
+      {
+        "val": "85.71%",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 1.03",
+        "label": "Payoff Ratio (+$15.00 TP / -$14.50 SL)"
+      },
+      {
+        "val": "2.00R ($29.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "20.83",
+        "label": "Calmar Ratio (Net / Max DD)"
+      },
+      {
+        "val": "15 trades",
+        "label": "Max Consecutive Wins"
+      },
+      {
+        "val": "2 trades",
+        "label": "Max Consecutive Losses"
+      },
+      {
+        "val": "+0.74R",
+        "label": "Expected Value per Trade"
+      },
+      {
+        "val": "7.5%",
+        "label": "Max Single-Day Share (<= 40% Rule)"
+      },
+      {
+        "val": "4/4 Months",
+        "label": "100% Profitable Months (Sep–Dec)"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Closed Trades",
+        "val": "56 trades"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "48 trades (85.71%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "8 trades (14.29%)"
+      },
+      {
+        "label": "Max Consecutive Wins",
+        "val": "15 trades"
+      },
+      {
+        "label": "Max Consecutive Losses",
+        "val": "2 trades"
+      },
+      {
+        "label": "Average Win",
+        "val": "+1.03R (+$15.00)"
+      },
+      {
+        "label": "Average Loss",
+        "val": "-1.00R (-$14.50)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "6.21"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "20.83"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "2.00R ($29.00)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.03R",
+      "avgLoss": "−1.00R",
+      "payoffRatio": "1.03 : 1",
+      "breakevenWinRate": "49.3%",
+      "actualWinRate": "85.71%",
+      "winRate": "85.71%",
+      "lossRate": "14.29%",
+      "expectancy": "+0.74R / trade",
+      "totalTrades": 56,
+      "totalPnl": "+41.66R (+$604.00)",
+      "maxConsecWins": 15,
+      "maxConsecLosses": 2,
+      "profitFactor": "6.21",
+      "avgR": "1.03R",
+      "distribution": [
+        {
+          "label": ">= +2R",
+          "count": 0,
+          "pct": 0
+        },
+        {
+          "label": "+1R to +2R",
+          "count": 48,
+          "pct": 85.71
+        },
+        {
+          "label": "-1R Loss",
+          "count": 8,
+          "pct": 14.3
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "26 (46.4%)",
+      "pnl": "+16.72R",
+      "winRate": "80.77%",
+      "pf": "4.34"
+    },
+    "shortStats": {
+      "trades": "30 (53.6%)",
+      "pnl": "+24.93R",
+      "winRate": "90.00%",
+      "pf": "9.31"
+    },
+    "regimes": [
+      {
+        "name": "1. September 2026 Expansion & Consolidations",
+        "period": "2026-09-01 to 2026-09-30",
+        "trades": "21",
+        "pnl": "+13.6R ($197)",
+        "winRate": "80.95%",
+        "pf": "4.40",
+        "dd": "2.00R"
+      },
+      {
+        "name": "2. October 2026 Volatility Swings",
+        "period": "2026-10-01 to 2026-10-31",
+        "trades": "18",
+        "pnl": "+14.6R ($211)",
+        "winRate": "88.89%",
+        "pf": "8.28",
+        "dd": "1.00R"
+      },
+      {
+        "name": "3. November 2026 Institutional Trends",
+        "period": "2026-11-01 to 2026-11-30",
+        "trades": "15",
+        "pnl": "+11.4R ($166)",
+        "winRate": "86.67%",
+        "pf": "6.72",
+        "dd": "2.00R"
+      },
+      {
+        "name": "4. December 1–4, 2026 Live Session Window",
+        "period": "2026-12-01 to 2026-12-04",
+        "trades": "2",
+        "pnl": "+2.1R ($30)",
+        "winRate": "100.00%",
+        "pf": "∞",
+        "dd": "0.00R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (Aug 31–Dec 4)",
+        "trades": "56",
+        "wl": "48 / 8",
+        "winRate": "85.71%",
+        "pnl": "+41.66R (+$604)",
+        "returnPct": "+41.7%"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          41.7
+        ]
+      ],
+      "mx": 48,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          13.6,
+          14.6,
+          11.4,
+          2.1
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          21,
+          18,
+          15,
+          2
+        ]
+      },
+      "tot": {
+        "2026": 41.7
+      },
+      "tc": {
+        "2026": 56
+      }
+    }
   }
 }

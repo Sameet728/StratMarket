@@ -5,6 +5,34 @@ import { INITIAL_STRATEGIES, INITIAL_PLANS, StrategySeedItem, getStrategySortOrd
 import { getMongoDb, isMongoActive, getMongoDiagnostics } from "./mongodb";
 import { ObjectId } from "mongodb";
 import bcrypt from "bcryptjs";
+import fs from "fs";
+import path from "path";
+
+const SM_PINE_FILES: Record<string, string> = {
+  "SM-01": "Champion_15M_Quantile_Median_1to2RR_STRATEGY.pine",
+  "SM-02": "Champion_15M_AnchoredVWAP_FairValue_1to2RR_STRATEGY.pine",
+  "SM-03": "Champion_15M_LinReg_Channel_1to2RR_STRATEGY.pine",
+  "SM-04": "Champion_15M_Adaptive_10Engine_1to2RR_82WR_STRATEGY.pine",
+  "SM-05": "Champion_15M_WilliamsR_Pivot_1to2RR_STRATEGY.pine",
+  "SM-06": "Champion_15M_Fisher_CMO_Aroon_1to2RR_STRATEGY.pine",
+  "SM-07": "Champion_15M_HighFreq_BullActive_87WR_STRATEGY.pine",
+};
+const pineCodeCache = new Map<string, string>();
+function getDefaultChampionPineCode(id: string): string | undefined {
+  const file = SM_PINE_FILES[id.toUpperCase()];
+  if (!file) return undefined;
+  const cached = pineCodeCache.get(id.toUpperCase());
+  if (cached) return cached;
+  try {
+    const fullPath = path.join(process.cwd(), "15M_Champion_Strategies", file);
+    if (fs.existsSync(fullPath)) {
+      const code = fs.readFileSync(fullPath, "utf-8");
+      pineCodeCache.set(id.toUpperCase(), code);
+      return code;
+    }
+  } catch (_) {}
+  return undefined;
+}
 
 export interface UserRecord {
   id: string;
@@ -382,7 +410,7 @@ class RepositoryStore {
       userEmail: "sameetpisal728@gmail.com",
       chatId: "1095699880",
       enabled: true,
-      strategyAlerts: { "PS-01": true, "PS-02": true, "PS-03": true },
+      strategyAlerts: { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
       createdAt: new Date("2026-01-01"),
       updatedAt: new Date(),
     });
@@ -890,7 +918,11 @@ export const db = {
     INITIAL_STRATEGIES.forEach((s) => {
       knownIds.add(s.id);
       if (!deletedIds.has(s.id) && !map.has(s.id)) {
-        map.set(s.id, { ...s });
+        const clone = { ...s };
+        if (!clone.pineScriptCode) {
+          clone.pineScriptCode = getDefaultChampionPineCode(clone.id);
+        }
+        map.set(s.id, clone);
       }
     });
 
@@ -930,7 +962,7 @@ export const db = {
             ensembleFolder: doc.ensembleFolder ?? seedFallback?.ensembleFolder,
             reportPath: doc.reportPath ?? seedFallback?.reportPath,
             netProfitUsd: doc.netProfitUsd ?? seedFallback?.netProfitUsd,
-            pineScriptCode: doc.pineScriptCode ?? seedFallback?.pineScriptCode,
+            pineScriptCode: doc.pineScriptCode ?? seedFallback?.pineScriptCode ?? getDefaultChampionPineCode(docId),
             pineParams: doc.pineParams ?? seedFallback?.pineParams,
             reportData: doc.reportData ?? seedFallback?.reportData,
             metrics: doc.metrics || seedFallback?.metrics || {
@@ -2104,7 +2136,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
     }
 
     if (list.length === 0) {
-      const defaultStrats = ["PS-01", "PS-02", "PS-03", "PS-04"];
+      const defaultStrats = ["SM-01", "SM-02", "SM-03", "SM-04", "SM-05", "SM-06", "SM-07"];
       for (const stratId of defaultStrats) {
         list.push({
           id: `alt_def_${userId}_${stratId.toLowerCase()}`,
@@ -2674,7 +2706,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: userEmail || "",
       chatId: isOwner ? "1095699880" : "",
       enabled: isOwner,
-      strategyAlerts: { "PS-01": true, "PS-02": true, "PS-03": true },
+      strategyAlerts: { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -2695,7 +2727,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: resolvedEmail.toLowerCase(),
       chatId: data.chatId.trim(),
       enabled: Boolean(data.enabled),
-      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "PS-01": true, "PS-02": true, "PS-03": true },
+      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
       createdAt: existing?.createdAt || new Date(),
       updatedAt: new Date(),
     };
@@ -2731,18 +2763,26 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
 
   async getAllActiveTelegramRecipients(strategyId?: string): Promise<Array<{ userId: string; userEmail: string; chatId: string }>> {
     const normalized = strategyId?.trim().toUpperCase();
+    if (normalized) {
+      const strat = await this.getStrategyBySlug(normalized).catch(() => null);
+      if (strat && strat.visibilityStatus !== "PUBLIC") {
+        return [];
+      }
+    }
     const mdb = await getMongoDb();
     const results: Array<{ userId: string; userEmail: string; chatId: string }> = [];
+    const seenUsersOrDisabled = new Set<string>();
 
     if (mdb) {
       try {
         const docs = await mdb.collection("user_telegram_preferences").find({
-          enabled: true,
           chatId: { $exists: true, $ne: "" },
         }).toArray();
 
         for (const doc of docs) {
           if (!doc.chatId) continue;
+          seenUsersOrDisabled.add(String(doc.chatId));
+          if (!doc.enabled) continue;
           if (normalized && doc.strategyAlerts && doc.strategyAlerts[normalized] === false) continue;
           results.push({
             userId: doc.userId,
@@ -2757,6 +2797,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
 
     if (globalStore.telegramPreferences) {
       for (const pref of globalStore.telegramPreferences.values()) {
+        if (pref.chatId) seenUsersOrDisabled.add(String(pref.chatId));
         if (pref.enabled && pref.chatId) {
           if (normalized && pref.strategyAlerts && pref.strategyAlerts[normalized] === false) continue;
           if (!results.some(r => r.chatId === pref.chatId)) {
@@ -2770,8 +2811,8 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       }
     }
 
-    // Guaranteed fallback for sameetpisal728@gmail.com
-    if (!results.some(r => r.chatId === "1095699880")) {
+    // Guaranteed fallback for sameetpisal728@gmail.com only if not explicitly disabled for this strategy
+    if (!seenUsersOrDisabled.has("1095699880") && !results.some(r => r.chatId === "1095699880")) {
       results.push({
         userId: "usr_sam_01",
         userEmail: "sameetpisal728@gmail.com",

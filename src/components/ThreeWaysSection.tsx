@@ -4,17 +4,17 @@ import { useState, useEffect } from "react";
 import { DemoPreviewModal } from "./DemoPreviewModal";
 
 const ALERTS_FEED = [
-  "Entry signal · PS-01 · XAUUSD (Long)",
-  "Exit signal · PS-02 · XAUUSD (Take profit)",
-  "Trend continuation · PS-03 · XAUUSD (Long)",
-  "Stop-loss adjusted · PS-04 · XAUUSD",
+  "Entry signal · SM-01 · XAUUSD (Long)",
+  "Exit signal · SM-02 · XAUUSD (Take profit +2.00R)",
+  "Regime signal · SM-04 · XAUUSD (Short)",
+  "Exhaustion hook · SM-05 · XAUUSD (Take profit +2.00R)",
 ];
 
 export function ThreeWaysSection() {
   const [demoMessage, setDemoMessage] = useState<string | null>(null);
   const [currentAlerts, setCurrentAlerts] = useState<string[]>([
-    "Entry signal · PS-01 · XAUUSD (Long)",
-    "Exit signal · PS-02 · XAUUSD (Take profit)",
+    "Entry signal · SM-01 · XAUUSD (Long)",
+    "Exit signal · SM-02 · XAUUSD (Take profit +2.00R)",
   ]);
 
   useEffect(() => {

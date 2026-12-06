@@ -1,5 +1,7 @@
 // Seed data for StratMarket - Elvaris Capital Algorithmic Trading Strategies
-// Incorporates the 10 real MT5 Single-Digit Drawdown Ensembles + 4 Pine Script strategies
+// Incorporates the 7 Live M15 Champion Strategies (SM-01 to SM-07) + legacy archived PS/PY series
+
+import smCatalogData from "@/lib/data/smCatalog.json";
 
 export interface PineParams {
   bandLength: number;
@@ -418,7 +420,145 @@ const PINE_SCRIPT_STRATEGIES = [
   },
 ];
 
+const SM_DESCRIPTIONS: Record<string, { desc: string; riskRules: string; pineFile: string; sessionStart: number; sessionEnd: number; excludeHour12: boolean; maxDailyTrades: number }> = {
+  "SM-01": {
+    desc: "Rolling nonparametric median, IQR dispersion, and percentile-rank 10-engine portfolio on XAUUSD M15 with strict 1:2.0 RR ($28 TP / $14 SL). 91.67% WR, 22.00 PF (+84.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_Quantile_Median_1to2RR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-02": {
+    desc: "Session & weekly Anchored VWAP z-score fair-value reversion strategy on XAUUSD M15 with strict 1:2.0 RR ($28 TP / $14 SL). 87.76% WR, 14.33 PF, 80.00 Calmar (+80.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_AnchoredVWAP_FairValue_1to2RR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-03": {
+    desc: "Multi-horizon Linear Regression least-squares channel pullback & reversion suite on XAUUSD M15 with strict 1:2.0 RR ($28 TP / $14 SL). 87.50% WR, 14.00 PF (+78.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_LinReg_Channel_1to2RR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-04": {
+    desc: "10-engine orthogonal regime-switching architecture (BB, RSI3, MACD, StochRSI, Asian Sweep, Keltner, Donchian, FVG, CCI) on XAUUSD M15 at 1:2.0 RR. 86.96% WR, 74.00 Calmar (+74.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_Adaptive_10Engine_1to2RR_82WR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-05": {
+    desc: "Multi-period Williams %R exhaustion hooks paired with daily classic floor pivots (PP / R1 / S1) on XAUUSD M15 at strict 1:2.0 RR. 86.67% WR, 13.00 PF (+72.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_WilliamsR_Pivot_1to2RR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-06": {
+    desc: "Ehlers Fisher Transform, Chande Momentum Oscillator (CMO) & Aroon cycle turning-point matrix on XAUUSD M15 at strict 1:2.0 RR. 86.05% WR, 68.00 Calmar (+68.00R).",
+    riskRules: "SL = $14.00 (-1.00R), TP = $28.00 (+2.00R). Max 1 loss/UTC day, max 4 trades/day, max 4 concurrent engine slots.",
+    pineFile: "Champion_15M_Fisher_CMO_Aroon_1to2RR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 4,
+  },
+  "SM-07": {
+    desc: "Dual-slot 8-engine high-frequency system calibrated for active bull & macro regimes on XAUUSD M15 ($15.00 TP / $14.50 SL). 85.71% WR across 56 trades (+41.66R).",
+    riskRules: "SL = $14.50 (-1.00R), TP = $15.00 (+1.03R). Dual-slot max 2 concurrent, max 1 loss/UTC day, max 3 trades/day.",
+    pineFile: "Champion_15M_HighFreq_BullActive_87WR_STRATEGY.pine",
+    sessionStart: 6,
+    sessionEnd: 20,
+    excludeHour12: true,
+    maxDailyTrades: 3,
+  },
+};
+
 export const INITIAL_STRATEGIES: StrategySeedItem[] = [
+  ...(smCatalogData as any[]).map((sm) => {
+    const meta = SM_DESCRIPTIONS[sm.id] || {
+      desc: sm.desc,
+      riskRules: `SL = $${sm.slDist}, TP = $${sm.tpDist}`,
+      pineFile: sm.file,
+      sessionStart: 6,
+      sessionEnd: 20,
+      excludeHour12: true,
+      maxDailyTrades: 4,
+    };
+    return {
+      id: sm.id,
+      slug: sm.slug,
+      name: sm.name,
+      description: meta.desc,
+      implementationType: "PINE_SCRIPT" as const,
+      instrument: "XAUUSD",
+      timeframe: "M15",
+      category: sm.category,
+      currentVersion: "2.0.0",
+      visibilityStatus: "PUBLIC" as const,
+      trialEligibility: true,
+      supportedUsageModes: ["chart", "alert", "broker"],
+      netProfitUsd: sm.netProfitUsd,
+      pineParams: {
+        bandLength: 28,
+        bandMult: 2.1,
+        emaMacroLen: 200,
+        emaFastLen: 50,
+        atrLen: 14,
+        offsetVal: 4.0,
+        crashFilterAtr: 1.0,
+        rsiLen: 14,
+        rsiLongThresh: 52,
+        rsiShortThresh: 48,
+        tpDist: sm.tpDist,
+        slDist: sm.slDist,
+        sessionStart: meta.sessionStart,
+        sessionEnd: meta.sessionEnd,
+        excludeHour12: meta.excludeHour12,
+        maxDailyLosses: 1,
+        maxDailyTrades: meta.maxDailyTrades,
+      },
+      metrics: {
+        netReturn: sm.netReturn,
+        maxDrawdown: sm.maxDrawdown,
+        profitFactor: sm.profitFactor,
+        winRate: sm.winRate,
+        calmarRatio: sm.calmarRatio,
+        totalTrades: sm.totalTrades,
+        averageTrade: sm.averageTrade,
+        sharpeRatio: sm.sharpeRatio,
+        backtestPeriod: "2026-08-31 to 2026-12-04 (6,320 M15 bars)",
+        transactionCosts: "Fixed 1-oz position sizing, zero lookahead confirmed candle close execution",
+        slippageAssumptions: "Conservative intrabar SL-before-TP collision handling",
+        dataSource: "TradingView Institutional Feed (FOREXCOM:XAUUSD M15)",
+        validationType: "BACKTESTED" as const,
+        isDemo: false,
+      },
+      researchReport: {
+        hypothesis: sm.desc,
+        methodology: "Evaluated across 6,320 confirmed FOREXCOM:XAUUSD M15 bars (Aug 31 – Dec 4, 2026) with zero date cutoffs and 100% causal execution.",
+        riskRules: meta.riskRules,
+        knownLimitations: "Strict 15-Minute (M15) XAUUSD calibration; avoids illiquid rollover and optional 12:00 UTC lunch chop.",
+        dataCleaning: "Direct TradingView FOREXCOM:XAUUSD continuous 15M historical series.",
+        executionProtocol: "Live 24x7 Oracle VPS AST Pine Script engine dispatching confirmed candle-close alerts to Email, Telegram & MT5 relays.",
+      },
+      equitySeries: sm.equitySeries,
+      drawdownSeries: sm.drawdownSeries,
+    };
+  }),
+
   ...PINE_SCRIPT_STRATEGIES.map((ps) => {
     const id = `PS-${String(ps.num).padStart(2, "0")}`;
     const slug = id.toLowerCase();
@@ -434,7 +574,7 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
       timeframe: ps.timeframe,
       category: ps.category,
       currentVersion: "1.0.0",
-      visibilityStatus: "PUBLIC" as const,
+      visibilityStatus: "PRIVATE" as const,
       trialEligibility: true,
       supportedUsageModes: ["chart", "alert", "broker"],
       pineParams: ps.pineParams,
@@ -498,7 +638,7 @@ export const INITIAL_PLANS = [
     currency: "USD",
     priceDisplay: "$199 / month",
     features: [
-      "Every listed champion strategy (PS-01 to PS-04)",
+      "Every listed champion strategy (SM-01 to SM-07)",
       "All new strategy versions and releases",
       "Instant priority email signal alerts",
       "Interactive chart visualization with entry/exits",
@@ -530,8 +670,10 @@ export const INITIAL_PLANS = [
 ];
 
 export function getStrategySortOrder(s: { id: string; implementationType?: string }): number {
-  const isPine = s.implementationType === "PINE_SCRIPT" || s.id.startsWith("PS-");
   const numMatch = s.id.match(/\d+/);
   const num = numMatch ? parseInt(numMatch[0], 10) : 999;
-  return isPine ? num : 100 + num;
+  if (s.id.toUpperCase().startsWith("SM-")) return num;
+  if (s.id.toUpperCase().startsWith("PS-")) return 50 + num;
+  if (s.implementationType === "PINE_SCRIPT") return 20 + num;
+  return 100 + num;
 }

@@ -95,7 +95,7 @@ export function PricingClient({
         s.slug.toLowerCase() === (initialStrategyId || "").toLowerCase()
     )?.id ||
     strategies[0]?.id ||
-    "PS-01";
+    "SM-01";
 
   const [selectedStrategyId, setSelectedStrategyId] = useState<string>(defaultStrategy);
 
@@ -333,7 +333,7 @@ export function PricingClient({
                 href={
                   activeSingleEntitlements[0]?.strategyId
                     ? `/chart/${activeSingleEntitlements[0].strategyId.toLowerCase()}`
-                    : "/chart/ps-01"
+                    : "/chart/sm-01"
                 }
                 className="pill sm"
                 style={{ fontSize: 12, background: "#ffffff", color: "#000000", fontWeight: 700, border: "none" }}
@@ -623,7 +623,7 @@ export function PricingClient({
 
             <h3 style={{ fontSize: 24, fontWeight: 800, color: "#fff", margin: "0 0 6px" }}>All-Access Portfolio</h3>
             <p style={{ color: "var(--mut)", fontSize: 13, margin: "0 0 18px", minHeight: 38 }}>
-              Unconstrained access to every listed Pine Script quantitative trading strategy (PS-01 to PS-04).
+              Unconstrained access to every listed Pine Script quantitative trading strategy (SM-01 to SM-07).
             </p>
 
             {/* Price Display */}
@@ -639,10 +639,10 @@ export function PricingClient({
             {/* Strategy Inclusion Highlight Banner */}
             <div style={{ padding: "14px", borderRadius: 12, background: "rgba(255, 255, 255, 0.12)", border: "1px solid rgba(255, 255, 255, 0.12)", marginBottom: 22 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "#ffffff", marginBottom: 4 }}>
-                Unlocks All 4 Pine Script Strategies Directly:
+                Unlocks All 7 Pine Script Strategies Directly:
               </div>
               <div style={{ fontSize: 12, color: "#cbd5e1", lineHeight: 1.5 }}>
-                • 4 Champion TradingView systems (PS-01 Grandmaster, PS-02 Apex, PS-03 Trend, PS-04 Titan)<br />
+                • 7 Champion TradingView systems (SM-01 to SM-07 XAUUSD 15m suite)<br />
                 • Interactive LuxAlgo live charting terminal and execution overlays<br />
                 • Real-time email signal delivery and automated trade brackets
               </div>

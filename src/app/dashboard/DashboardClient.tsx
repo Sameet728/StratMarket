@@ -437,8 +437,8 @@ export function DashboardClient() {
           "You will receive desktop alerts for Trade Entries, Take Profit (+1.16R), and Stop Loss (-1.00R)."
         );
         sendBrowserTradeNotification({
-          strategyName: "Grandmaster Dual (PS-01)",
-          strategyId: "PS-01",
+          strategyName: "Quantile Median Channel 1:2 (SM-01)",
+          strategyId: "SM-01",
           signalType: "ENTRY",
           direction: "LONG",
           entryPrice: 4055.2,
@@ -464,7 +464,7 @@ export function DashboardClient() {
     }
     sendBrowserTradeNotification({
       strategyName: "StratMarket Institutional",
-      strategyId: "PS-01",
+      strategyId: "SM-01",
       signalType: "TAKE_PROFIT",
       direction: "LONG",
       entryPrice: 4055.2,

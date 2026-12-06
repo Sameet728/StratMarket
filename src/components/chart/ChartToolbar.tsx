@@ -25,10 +25,14 @@ interface Props {
   trialExpiry?: string | null;
 }
 
-const PINE_STRATEGIES = [
-  { id: "PS-01", name: "Grandmaster Dual 10R / 8R", badge: "80.0% WR" },
-  { id: "PS-02", name: "US Afternoon Reversal", badge: "83.3% WR" },
-  { id: "PS-03", name: "London Core Expansion", badge: "80.0% WR" },
+const DEFAULT_PINE_STRATEGIES = [
+  { id: "SM-01", name: "Quantile Median Channel 1:2", badge: "91.7% WR" },
+  { id: "SM-02", name: "Anchored VWAP Fair Value 1:2", badge: "87.8% WR" },
+  { id: "SM-03", name: "LinReg Channel Institutional 1:2", badge: "87.5% WR" },
+  { id: "SM-04", name: "Adaptive 10-Engine Regime 1:2", badge: "87.0% WR" },
+  { id: "SM-05", name: "Williams %R Pivot Exhaustion 1:2", badge: "86.7% WR" },
+  { id: "SM-06", name: "Fisher CMO Aroon Matrix 1:2", badge: "86.1% WR" },
+  { id: "SM-07", name: "High-Frequency Bull & Macro 8-Engine", badge: "85.7% WR" },
 ];
 
 function formatCountdown(targetMs: number): string {
@@ -64,6 +68,24 @@ export function ChartToolbar({
   trialExpiry,
 }: Props) {
   const isLive = status === "LIVE";
+  const [strategyOptions, setStrategyOptions] = useState(DEFAULT_PINE_STRATEGIES);
+
+  useEffect(() => {
+    fetch("/api/strategies?type=Pine+Script")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+          setStrategyOptions(
+            res.data.map((s: any) => ({
+              id: s.id,
+              name: s.name,
+              badge: `${Number(s.metrics?.winRate ?? 0).toFixed(1)}% WR`,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Calculate live countdown for active trial
   const [timerText, setTimerText] = useState<string>(() => {
@@ -123,11 +145,16 @@ export function ChartToolbar({
             }}
             title="Switch Strategy"
           >
-            {PINE_STRATEGIES.map((p) => (
+            {strategyOptions.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.id} · {p.name} ({p.badge})
               </option>
             ))}
+            {!strategyOptions.some((p) => p.id.toUpperCase() === strategyId.toUpperCase()) && (
+              <option value={strategyId.toUpperCase()}>
+                {strategyId.toUpperCase()} · {strategyName}
+              </option>
+            )}
           </select>
         </div>
 

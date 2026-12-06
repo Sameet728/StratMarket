@@ -2,13 +2,14 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/lib/db";
 
 describe("Marketplace Catalogue & Filtering", () => {
-  it("loads exactly 3 champion Pine Script strategies in catalogue", async () => {
+  it("loads exactly 7 champion Pine Script strategies in public catalogue and keeps legacy PS-01..03 private", async () => {
     const all = await db.getStrategies();
-    expect(all.length).toBe(3);
+    expect(all.length).toBe(7);
 
     const ps = all.filter((s) => s.implementationType === "PINE_SCRIPT");
-    expect(ps.length).toBe(3);
+    expect(ps.length).toBe(7);
     expect(all.every((s) => s.implementationType === "PINE_SCRIPT")).toBe(true);
+    expect(all.find((s) => s.id === "PS-01")).toBeUndefined();
   });
 
   it("filters strategies by instrument, timeframe, and category", async () => {
@@ -16,7 +17,7 @@ describe("Marketplace Catalogue & Filtering", () => {
     expect(gold.every((s) => s.instrument === "XAUUSD")).toBe(true);
 
     const m15 = await db.getStrategies({ timeframe: "M15" });
-    expect(m15.length).toBe(3);
+    expect(m15.length).toBe(7);
     expect(m15.every((s) => s.timeframe === "M15")).toBe(true);
 
     const meanRev = await db.getStrategies({ category: "Mean reversion" });
@@ -24,16 +25,16 @@ describe("Marketplace Catalogue & Filtering", () => {
   });
 
   it("searches strategies by name, ID, or asset", async () => {
-    const searchById = await db.getStrategies({ query: "PS-01" });
+    const searchById = await db.getStrategies({ query: "SM-01" });
     expect(searchById.length).toBeGreaterThan(0);
-    expect(searchById[0].id).toBe("PS-01");
+    expect(searchById[0].id).toBe("SM-01");
 
-    const searchByName = await db.getStrategies({ query: "Afternoon" });
+    const searchByName = await db.getStrategies({ query: "Quantile" });
     expect(searchByName.length).toBe(1);
-    expect(searchByName[0].name).toBe("US Afternoon Reversal");
+    expect(searchByName[0].name).toBe("Quantile Median Channel 1:2");
 
     const pineByType = await db.getStrategies({ type: "Pine Script" });
-    expect(pineByType.length).toBe(3);
+    expect(pineByType.length).toBe(7);
   });
 
   it("sorts strategies by profit factor and max drawdown", async () => {
@@ -52,32 +53,36 @@ describe("Marketplace Catalogue & Filtering", () => {
     }
   });
 
-  it("sorts strategies by default: Pine Script number-wise (PS-01 to PS-03)", async () => {
+  it("sorts strategies by default: SM-01 to SM-07", async () => {
     const list = await db.getStrategies();
     const ids = list.map((s) => s.id);
     expect(ids).toEqual([
-      "PS-01",
-      "PS-02",
-      "PS-03",
+      "SM-01",
+      "SM-02",
+      "SM-03",
+      "SM-04",
+      "SM-05",
+      "SM-06",
+      "SM-07",
     ]);
   });
 
   it("keeps private and draft strategies hidden from public listings", async () => {
-    // Hide PS-03
-    await db.updateStrategyStatus("PS-03", "PRIVATE");
+    // Hide SM-03
+    await db.updateStrategyStatus("SM-03", "PRIVATE");
 
     const publicList = await db.getStrategies({ includeDrafts: false });
-    expect(publicList.find((s) => s.id === "PS-03")).toBeUndefined();
+    expect(publicList.find((s) => s.id === "SM-03")).toBeUndefined();
 
     // Restore status
-    await db.updateStrategyStatus("PS-03", "PUBLIC");
+    await db.updateStrategyStatus("SM-03", "PUBLIC");
     const restored = await db.getStrategies({ includeDrafts: false });
-    expect(restored.find((s) => s.id === "PS-03")).toBeDefined();
+    expect(restored.find((s) => s.id === "SM-03")).toBeDefined();
   });
 
-  it("resolves all 3 champion Pine Script strategies with tear sheets", async () => {
-    for (let i = 1; i <= 3; i++) {
-      const slug = `ps-${String(i).padStart(2, "0")}`;
+  it("resolves all 7 champion Pine Script strategies with tear sheets", async () => {
+    for (let i = 1; i <= 7; i++) {
+      const slug = `sm-${String(i).padStart(2, "0")}`;
       const strat = await db.getStrategyBySlug(slug);
       expect(strat).toBeDefined();
       expect(strat?.implementationType).toBe("PINE_SCRIPT");

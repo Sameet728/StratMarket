@@ -1,0 +1,337 @@
+// © Antigravity Quant Research — Grandmaster 15M High-Frequency Bull & All-Market Strategy (87.5% WR)
+// Instrument: FOREXCOM:XAUUSD (Gold Spot) | Timeframe: STRICTLY 15M (15 Minutes)
+// Confirmed Candle Close Execution (process_orders_on_close = true) | Zero Lookahead Bias
+// ─────────────────────────────────────────────────────────────────────────────
+// • Dual-Slot High-Frequency Mode (Default) : 56 Trades (49W/7L · 87.50% WR) | PF: 7.24 | Net: +$633.50 (+43.69R on 1 oz)
+// • Long-Side Current Market Focus          : 26 Longs (22W/4L · 84.6% Long WR) | Dec 2026: 2W/0L (+$30.00)
+// • Monthly Consistency                     : Sep +$197.0 · Oct +$211.0 · Nov +$195.5 · Dec +$30.0 (7.1% Max Day Share)
+// ─────────────────────────────────────────────────────────────────────────────
+
+//@version=5
+strategy("Champion_15M_HighFreq_BullActive_87WR_STRATEGY", overlay=true,
+         pyramiding=2, initial_capital=100000, default_qty_type=strategy.fixed, default_qty_value=1.0,
+         margin_long=0, margin_short=0,
+         commission_type=strategy.commission.cash_per_contract, commission_value=0.0,
+         process_orders_on_close=true, calc_on_order_fills=false,
+         max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+
+// ─── Timeframe Guard ───
+is15M = timeframe.isminutes and (timeframe.multiplier == 15)
+if not is15M
+    runtime.error("This strategy is strictly calibrated for the 15-Minute (15M) timeframe on Gold (FOREXCOM:XAUUSD)!")
+
+// ─── Execution Profile & Concurrency Inputs ───
+grp_mode = "Execution Profile & Position Mode"
+modeDual = "Dual-Slot High Frequency (56 Trades · 87.5% WR)"
+modeSolo = "Single-Position Conservative (41+ Trades · 87.8% WR)"
+execMode = input.string(modeDual, "Concurrency Mode", options=[modeDual, modeSolo], group=grp_mode)
+
+opt1 = "High-Freq Apex (15.0 TP / 14.5 SL · 87.5% WR · +$633.5)"
+opt2 = "Strict 1:1 Parity (14.0 TP / 14.0 SL · 87.5%+ WR · High Long WR)"
+opt3 = "Positive R:R Expansion (17.0 TP / 14.5 SL)"
+opt4 = "Custom Manual"
+presetChoice = input.string(opt1, "Target Preset", options=[opt1, opt2, opt3, opt4], group=grp_mode)
+tpManual = input.float(15.0, "Custom Take Profit ($)", minval=5.0, maxval=50.0, step=0.25, group=grp_mode)
+slManual = input.float(14.5, "Custom Stop Loss ($)", minval=5.0, maxval=30.0, step=0.25, group=grp_mode)
+
+grp_filt = "Trend, Volatility & Risk Guards"
+adxMinTrend    = input.int(28, "Trend Pullback Min ADX (Engine D)", minval=15, maxval=50, group=grp_filt)
+pbRsiLimit     = input.int(56, "Trend Pullback RSI Boundary (<56 Long / >44 Short)", minval=40, maxval=70, group=grp_filt)
+maxBarAtr      = input.float(1.6, "Max Signal Candle Range (ATR Multiplier)", minval=0.8, maxval=4.0, step=0.1, group=grp_filt)
+crashFilterAtr = input.float(1.0, "Flash Crash Guard (Max ATR Below EMA50)", minval=0.2, maxval=3.0, step=0.05, group=grp_filt)
+sqFilterAtr    = input.float(1.0, "Short-Squeeze Guard (Max ATR Above EMA50)", minval=0.2, maxval=3.0, step=0.05, group=grp_filt)
+maxDailyLosses = input.int(1, "Daily Loss Circuit Breaker (Max Losses/Day)", minval=0, maxval=5, group=grp_filt)
+maxDailyTrades = input.int(3, "Max Executed Trades Per UTC Day", minval=1, maxval=10, group=grp_filt)
+
+grp_sess = "Institutional Session Filter (UTC)"
+useSession   = input.bool(true, "Enable Active Session Filter", group=grp_sess)
+sessionStart = input.int(6, "Session Start Hour (UTC)", minval=0, maxval=23, group=grp_sess)
+sessionEnd   = input.int(20, "Session End Hour (UTC)", minval=0, maxval=23, group=grp_sess)
+excludeH12   = input.bool(true, "Exclude London Lunch Hour (12:00 UTC)", group=grp_sess)
+
+grp_vis = "Visuals & Position Tool"
+showBoxes   = input.bool(true, "Draw Fixed Immovable Position Boxes", group=grp_vis)
+openBoxBars = input.int(16, "Open Position Box Width (Bars)", minval=4, maxval=40, group=grp_vis)
+showLabels  = input.bool(true, "Show Entry Signal Badges", group=grp_vis)
+showHUD     = input.bool(true, "Show Live Performance HUD", group=grp_vis)
+
+tpDist = presetChoice == opt1 ? 15.0 : presetChoice == opt2 ? 14.0 : presetChoice == opt3 ? 17.0 : tpManual
+slDist = presetChoice == opt1 ? 14.5 : presetChoice == opt2 ? 14.0 : presetChoice == opt3 ? 14.5 : slManual
+isDual = execMode == modeDual
+
+// ─── Indicators ───
+atr    = ta.atr(14)
+ema9   = ta.ema(close, 9)
+ema21  = ta.ema(close, 21)
+ema50  = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
+rsi14  = ta.rsi(close, 14)
+rsi7   = ta.rsi(close, 7)
+[dp, dm, adx] = ta.dmi(14, 14)
+
+b28  = ta.sma(close, 28)
+d28  = 2.1 * ta.stdev(close, 28)
+up28 = b28 + d28
+dn28 = b28 - d28
+
+b20  = ta.sma(close, 20)
+d20  = 2.4 * ta.stdev(close, 20)
+up20 = b20 + d20
+dn20 = b20 - d20
+
+sma14 = ta.sma(close, 14)
+kcUp  = sma14 + atr * 2.1
+kcDn  = sma14 - atr * 2.1
+
+donUp = ta.highest(high[1], 25)
+donDn = ta.lowest(low[1], 25)
+
+stRaw = ta.rsi(close, 14)
+stK   = ta.sma(ta.stoch(stRaw, stRaw, stRaw, 14), 3)
+
+// ─── Calendar-Safe UTC Day Reset, Asian Levels & Live Performance Tracking ───
+dayKey   = year(time, "UTC") * 10000 + month(time, "UTC") * 100 + dayofmonth(time, "UTC")
+monthKey = year(time, "UTC") * 100 + month(time, "UTC")
+var int curDay = -1
+var int curMonth = -1
+var int dayTrades = 0
+var int dayLosses = 0
+var float curDayPnl = 0.0
+var float maxDayPnl = 0.0
+var float curMonthPnl = 0.0
+var float asianH = na
+var float asianL = na
+
+if dayKey != curDay
+    if curDay != -1 and curDayPnl > maxDayPnl
+        maxDayPnl := curDayPnl
+    curDay := dayKey
+    dayTrades := 0
+    dayLosses := 0
+    curDayPnl := 0.0
+    asianH := na
+    asianL := na
+
+if monthKey != curMonth
+    curMonth := monthKey
+    curMonthPnl := 0.0
+
+utcHour = hour(time, "UTC")
+if utcHour < 6
+    asianH := na(asianH) ? high : math.max(asianH, high)
+    asianL := na(asianL) ? low  : math.min(asianL, low)
+
+var int prevCl = 0
+var int curWStreak = 0
+var int maxWStreak = 0
+var int curLStreak = 0
+var int maxLStreak = 0
+if strategy.closedtrades > prevCl
+    for idx = prevCl to strategy.closedtrades - 1
+        p = strategy.closedtrades.profit(idx)
+        curDayPnl += p
+        curMonthPnl += p
+        if p <= 0
+            dayLosses += 1
+            curLStreak += 1
+            curWStreak := 0
+            maxLStreak := math.max(maxLStreak, curLStreak)
+        else
+            curWStreak += 1
+            curLStreak := 0
+            maxWStreak := math.max(maxWStreak, curWStreak)
+    prevCl := strategy.closedtrades
+
+inSess     = not useSession or ((utcHour >= sessionStart and utcHour <= sessionEnd) and (not excludeH12 or utcHour != 12))
+canTrade   = (maxDailyLosses == 0 or dayLosses < maxDailyLosses) and dayTrades < maxDailyTrades
+passCrash  = close >= ema50 - crashFilterAtr * atr
+passSq     = close <= ema50 + sqFilterAtr * atr
+passRng    = (high - low) <= maxBarAtr * atr
+passExtRng = (high - low) <= 1.8 * atr
+hasAsian   = not na(asianH) and not na(asianL)
+lReg       = close > (ema200 + 4.0) and ema50 > ema200
+sReg       = close < (ema200 - 4.0) and ema50 < ema200
+body       = math.abs(close - open)
+lWick      = math.min(close, open) - low
+uWick      = high - math.max(close, open)
+
+// ─── 8 Orthogonal High-Precision Signal Engines ───
+// [A] BB(28, 2.1) Trend Mean Reversion
+lA = inSess and passCrash and passRng and lReg and adx < 40 and low <= dn28 and close > open and rsi14 < 52
+sA = inSess and passSq    and passRng and sReg and adx < 40 and high >= up28 and close < open and rsi14 > 48
+
+// [B] Extreme Panic Capitulation Snap (high-ADX panic OK up to ADX 55)
+lB = inSess and passExtRng and adx < 55 and low <= dn20 and close > open and rsi14 < 25
+sB = inSess and passExtRng and adx < 55 and high >= up20 and close < open and rsi14 > 75
+
+// [C] Asian Range Liquidity Sweep & Reclaim
+lC = inSess and passRng and lReg and hasAsian and low < asianL and close > asianL and close > open and rsi14 < 65
+sC = inSess and passRng and sReg and hasAsian and high > asianH and close < asianH and close < open and rsi14 > 35
+
+// [D] DI-Aligned Trend Continuation EMA21 Pullback (Bull/Bear transition ready)
+lD = inSess and passRng and adx >= adxMinTrend and dp > dm and ema9 > ema21 and ema21 > ema50 and close > (ema200 + 5.0) and low <= ema21 and close > ema9 and close > open and rsi14 < pbRsiLimit
+sD = inSess and passRng and adx >= adxMinTrend and dm > dp and ema9 < ema21 and ema21 < ema50 and close < (ema200 - 5.0) and high >= ema21 and close < ema9 and close < open and rsi14 > (100 - pbRsiLimit)
+
+// [E] Keltner(14, 2.1) RSI7 Rejection Reclaim
+lE = inSess and passCrash and passRng and close > ema200 and low <= kcDn and close > kcDn and rsi7 < 35 and close > open and lWick >= body * 0.1
+sE = inSess and passSq    and passRng and close < ema200 and high >= kcUp and close < kcUp and rsi7 > 65 and close < open and uWick >= body * 0.1
+
+// [F] Donchian(25) Trap & Reclaim
+lF = inSess and passCrash and passRng and close > ema200 and low <= donDn and close > donDn and rsi7 < 35 and close > open
+sF = inSess and passSq    and passRng and close < ema200 and high >= donUp and close < donUp and rsi7 > 65 and close < open
+
+// [G] StochRSI Extreme Reversal
+lG = inSess and passCrash and passRng and close > ema200 and stK[1] <= 8.0 and stK > 8.0 and close > open and lWick >= body * 0.25 and rsi14 < 45
+sG = inSess and passSq    and passRng and close < ema200 and stK[1] >= 92.0 and stK < 92.0 and close < open and uWick >= body * 0.25 and rsi14 > 55
+
+// [H] Fair Value Gap (FVG) Mitigation Reclaim
+var bool lH = false
+var bool sH = false
+lH := false
+sH := false
+if inSess and passRng
+    for k = 1 to 3
+        gTop = low[k]
+        gBot = high[k + 2]
+        if (gTop - gBot >= 0.5)
+            brk = false
+            if k > 1
+                for m = 1 to k - 1
+                    if close[m] < gBot
+                        brk := true
+            if not brk and low <= gTop and close >= gBot and close > open and close > ema200 and rsi14 < 45
+                lH := true
+        bBot = high[k]
+        bTop = low[k + 2]
+        if (bTop - bBot >= 0.5)
+            brk2 = false
+            if k > 1
+                for m = 1 to k - 1
+                    if close[m] > bTop
+                        brk2 := true
+            if not brk2 and high >= bBot and close <= bTop and close < open and close < ema200 and rsi14 > 55
+                sH := true
+
+slotOkL = isDual ? (strategy.opentrades < 2 and strategy.position_size >= 0) : (strategy.position_size == 0)
+slotOkS = isDual ? (strategy.opentrades < 2 and strategy.position_size <= 0) : (strategy.position_size == 0)
+
+longSig  = (lA or lB or lC or lD or lE or lF or lG or lH) and slotOkL and canTrade
+shortSig = (sA or sB or sC or sD or sE or sF or sG or sH) and slotOkS and canTrade and not longSig
+
+// ─── Execution ───
+if longSig
+    epL = close
+    slL = epL - slDist
+    tpL = epL + tpDist
+    dayTrades += 1
+    eid = "L_" + str.tostring(bar_index)
+    tag = lA ? "[BB]" : lB ? "[SNAP]" : lC ? "[SWEEP]" : lD ? "[TREND]" : lE ? "[KC]" : lF ? "[DON]" : lG ? "[STOCH]" : "[FVG]"
+    strategy.entry(eid, strategy.long, comment=tag)
+    strategy.exit("XL_" + str.tostring(bar_index), from_entry=eid, limit=tpL, stop=slL, comment_profit="TP", comment_loss="SL")
+    if showLabels
+        label.new(bar_index, low - atr * 0.25, "▲ LONG " + tag + " " + str.tostring(epL, "#.##") + "\nTP " + str.tostring(tpL, "#.##") + " | SL " + str.tostring(slL, "#.##"), color=color.rgb(16, 185, 129), textcolor=color.white, style=label.style_label_up, size=size.tiny)
+
+if shortSig
+    epS = close
+    slS = epS + slDist
+    tpS = epS - tpDist
+    dayTrades += 1
+    eid = "S_" + str.tostring(bar_index)
+    tag = sA ? "[BB]" : sB ? "[SNAP]" : sC ? "[SWEEP]" : sD ? "[TREND]" : sE ? "[KC]" : sF ? "[DON]" : sG ? "[STOCH]" : "[FVG]"
+    strategy.entry(eid, strategy.short, comment=tag)
+    strategy.exit("XS_" + str.tostring(bar_index), from_entry=eid, limit=tpS, stop=slS, comment_profit="TP", comment_loss="SL")
+    if showLabels
+        label.new(bar_index, high + atr * 0.25, "▼ SHORT " + tag + " " + str.tostring(epS, "#.##") + "\nTP " + str.tostring(tpS, "#.##") + " | SL " + str.tostring(slS, "#.##"), color=color.rgb(239, 68, 68), textcolor=color.white, style=label.style_label_down, size=size.tiny)
+
+// ─── Fixed Immovable Position Boxes (Closed + Open on Last Bar) ───
+var int lastClosedIdx = -1
+if showBoxes and strategy.closedtrades > 0 and strategy.closedtrades - 1 > lastClosedIdx
+    for tIdx = math.max(0, lastClosedIdx + 1) to strategy.closedtrades - 1
+        tEp  = strategy.closedtrades.entry_price(tIdx)
+        tEb  = strategy.closedtrades.entry_bar_index(tIdx)
+        tXb  = math.max(tEb + 1, strategy.closedtrades.exit_bar_index(tIdx))
+        tIsL = strategy.closedtrades.size(tIdx) > 0
+        tSL  = tIsL ? (tEp - slDist) : (tEp + slDist)
+        tTP  = tIsL ? (tEp + tpDist) : (tEp - tpDist)
+        bgW  = color.new(color.rgb(16, 185, 129), 82)
+        bgL  = color.new(color.rgb(239, 68, 68), 82)
+        bdW  = color.rgb(16, 185, 129)
+        bdL  = color.rgb(239, 68, 68)
+        if tIsL
+            box.new(tEb, tTP, tXb, tEp, border_color=bdW, bgcolor=bgW, border_width=1)
+            box.new(tEb, tEp, tXb, tSL, border_color=bdL, bgcolor=bgL, border_width=1)
+        else
+            box.new(tEb, tEp, tXb, tTP, border_color=bdW, bgcolor=bgW, border_width=1)
+            box.new(tEb, tSL, tXb, tEp, border_color=bdL, bgcolor=bgL, border_width=1)
+        line.new(tEb, tEp, tXb, tEp, color=color.gray, width=1, style=line.style_dashed)
+    lastClosedIdx := strategy.closedtrades - 1
+
+var box  liveTPBox = na
+var box  liveSLBox = na
+var line liveMidLn = na
+if showBoxes and barstate.islast
+    box.delete(liveTPBox)
+    box.delete(liveSLBox)
+    line.delete(liveMidLn)
+    if strategy.opentrades > 0
+        opIdx = strategy.opentrades - 1
+        opEp  = strategy.opentrades.entry_price(opIdx)
+        opBar = strategy.opentrades.entry_bar_index(opIdx)
+        endB  = opBar + openBoxBars
+        isOpL = strategy.opentrades.size(opIdx) > 0
+        opSL  = isOpL ? (opEp - slDist) : (opEp + slDist)
+        opTP  = isOpL ? (opEp + tpDist) : (opEp - tpDist)
+        if isOpL
+            liveTPBox := box.new(opBar, opTP, endB, opEp, border_color=color.rgb(16, 185, 129), bgcolor=color.new(color.rgb(16, 185, 129), 82), border_width=1)
+            liveSLBox := box.new(opBar, opEp, endB, opSL, border_color=color.rgb(239, 68, 68), bgcolor=color.new(color.rgb(239, 68, 68), 82), border_width=1)
+        else
+            liveTPBox := box.new(opBar, opEp, endB, opTP, border_color=color.rgb(16, 185, 129), bgcolor=color.new(color.rgb(16, 185, 129), 82), border_width=1)
+            liveSLBox := box.new(opBar, opSL, endB, opEp, border_color=color.rgb(239, 68, 68), bgcolor=color.new(color.rgb(239, 68, 68), 82), border_width=1)
+        liveMidLn := line.new(opBar, opEp, endB, opEp, color=color.gray, width=1, style=line.style_dashed)
+
+// ─── Live Performance HUD ───
+var table perfTable = table.new(position.top_right, 2, 10, bgcolor=color.new(color.rgb(15, 23, 42), 10), border_color=color.rgb(51, 65, 85), border_width=1)
+if showHUD and barstate.islast
+    totT   = strategy.closedtrades
+    winT   = strategy.wintrades
+    losT   = strategy.losstrades
+    wr     = totT > 0 ? (winT / totT) * 100.0 : 0.0
+    netP   = strategy.netprofit
+    netR   = netP / slDist
+    mDD    = strategy.max_drawdown
+    mDDR   = mDD / slDist
+    calm   = mDD > 0 ? (netP / mDD) : 0.0
+    pfV    = strategy.grossloss != 0 ? strategy.grossprofit / math.abs(strategy.grossloss) : (strategy.grossprofit > 0 ? 999.0 : 0.0)
+    pkDay  = math.max(maxDayPnl, curDayPnl)
+    cPct   = netP > 0 ? (pkDay / netP) * 100.0 : 0.0
+    nSign  = netP >= 0 ? "+" : "-"
+    mR     = curMonthPnl / slDist
+    mSign  = curMonthPnl >= 0 ? "+" : "-"
+    pStat  = strategy.position_size > 0 ? "OPEN LONG (" + str.tostring(strategy.opentrades) + ")" : strategy.position_size < 0 ? "OPEN SHORT (" + str.tostring(strategy.opentrades) + ")" : (canTrade ? "FLAT · ARMED" : "DAY LIMIT HIT")
+
+    table.cell(perfTable, 0, 0, "BULL-ACTIVE 15M 87WR", bgcolor=color.rgb(30, 41, 59), text_color=color.rgb(245, 158, 11), text_size=size.small)
+    table.cell(perfTable, 1, 0, isDual ? "DUAL-SLOT ACTIVE" : "SINGLE-SLOT", bgcolor=color.rgb(30, 41, 59), text_color=color.rgb(56, 189, 248), text_size=size.small)
+    table.cell(perfTable, 0, 1, "Win Rate (Trades)", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 1, str.tostring(wr, "#.##") + "% (" + str.tostring(winT) + "W/" + str.tostring(losT) + "L · " + str.tostring(totT) + "T)", text_color=wr >= 85.0 ? color.rgb(74, 222, 128) : color.white, text_size=size.small)
+    table.cell(perfTable, 0, 2, "TP / SL Profile", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 2, "1:" + str.tostring(tpDist / slDist, "#.##") + " ($" + str.tostring(tpDist, "#.##") + " / $" + str.tostring(slDist, "#.##") + ")", text_color=color.rgb(74, 222, 128), text_size=size.small)
+    table.cell(perfTable, 0, 3, "Profit Factor", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 3, str.tostring(pfV, "#.##"), text_color=pfV >= 3.0 ? color.rgb(74, 222, 128) : color.white, text_size=size.small)
+    table.cell(perfTable, 0, 4, "Total Net Return", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 4, nSign + "$" + str.tostring(math.abs(netP), "#.##") + " (" + nSign + str.tostring(math.abs(netR), "#.##") + "R)", text_color=netP >= 0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(perfTable, 0, 5, "Current Month PnL", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 5, mSign + "$" + str.tostring(math.abs(curMonthPnl), "#.##") + " (" + mSign + str.tostring(math.abs(mR), "#.##") + "R)", text_color=curMonthPnl >= 0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(perfTable, 0, 6, "Max DD / Calmar", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 6, "$" + str.tostring(mDD, "#.##") + " (" + str.tostring(mDDR, "#.##") + "R) / " + str.tostring(calm, "#.##"), text_color=color.rgb(56, 189, 248), text_size=size.small)
+    table.cell(perfTable, 0, 7, "Consecutive Streaks", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 7, "Max W: " + str.tostring(maxWStreak) + " | Max L: " + str.tostring(maxLStreak), text_color=color.rgb(74, 222, 128), text_size=size.small)
+    table.cell(perfTable, 0, 8, "Max Day Share", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 8, str.tostring(cPct, "#.#") + "% (Rule <= 40%)", text_color=cPct <= 40.0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(perfTable, 0, 9, "Engine Status", text_color=color.white, text_size=size.small)
+    table.cell(perfTable, 1, 9, pStat, text_color=color.rgb(56, 189, 248), text_size=size.small)
+
+plot(ema21,  "EMA 21", color=color.new(color.teal, 30), linewidth=1)
+plot(ema50,  "EMA 50", color=color.new(color.orange, 30), linewidth=1)
+plot(ema200, "EMA 200", color=color.new(color.blue, 20), linewidth=2)
+plot(up28,   "Upper Band", color=color.new(color.red, 55), linewidth=1)
+plot(dn28,   "Lower Band", color=color.new(color.green, 55), linewidth=1)

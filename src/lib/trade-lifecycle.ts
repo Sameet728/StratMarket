@@ -55,6 +55,13 @@ export interface TradeBoxItem {
 }
 
 export const STRATEGY_DEFAULTS: Record<string, { tpDist: number; slDist: number; ratioR: string }> = {
+  "SM-01": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-02": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-03": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-04": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-05": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-06": { tpDist: 28.0, slDist: 14.0, ratioR: "+2.00R" },
+  "SM-07": { tpDist: 15.0, slDist: 14.5, ratioR: "+1.03R" },
   "PS-01": { tpDist: 14.0, slDist: 13.75, ratioR: "+1.02R" },
   "PS-02": { tpDist: 18.0, slDist: 13.75, ratioR: "+1.31R" },
   "PS-03": { tpDist: 16.0, slDist: 13.75, ratioR: "+1.16R" },
@@ -64,6 +71,13 @@ export const STRATEGY_DEFAULTS: Record<string, { tpDist: number; slDist: number;
 };
 
 export const STRATEGY_BASE_TRADES: Record<string, number> = {
+  "SM-01": 48,
+  "SM-02": 49,
+  "SM-03": 48,
+  "SM-04": 46,
+  "SM-05": 45,
+  "SM-06": 43,
+  "SM-07": 56,
   "PS-01": 46,
   "PS-02": 24,
   "PS-03": 35,

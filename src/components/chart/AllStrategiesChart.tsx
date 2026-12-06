@@ -12,64 +12,49 @@ import {
 } from "@/lib/notifications/browser-notifications";
 
 // ── Strategy Color Palette ──────────────────────────────────────────────────
-const STRATEGY_PALETTE: Record<
-  string,
-  {
-    name: string;
-    shortName: string;
-    tpFill: string;
-    tpBorder: string;
-    slFill: string;
-    slBorder: string;
-    entryLine: string;
-    tpText: string;
-    slText: string;
-    entryText: string;
-    dot: string;
-  }
-> = {
-  "PS-01": {
-    name: "Grandmaster Dual 10R / 8R",
-    shortName: "PS-01",
-    tpFill: "rgba(14, 165, 233, 0.16)",   // sky blue
-    tpBorder: "#0ea5e9",
-    slFill: "rgba(239, 68, 68, 0.18)",
-    slBorder: "#ef4444",
-    entryLine: "rgba(14, 165, 233, 0.75)",
-    tpText: "#38bdf8",
-    slText: "#ef4444",
-    entryText: "#7dd3fc",
-    dot: "#0ea5e9",
-  },
-  "PS-02": {
-    name: "US Afternoon Reversal",
-    shortName: "PS-02",
-    tpFill: "rgba(251, 146, 60, 0.16)",   // amber orange
-    tpBorder: "#fb923c",
-    slFill: "rgba(239, 68, 68, 0.18)",
-    slBorder: "#ef4444",
-    entryLine: "rgba(251, 146, 60, 0.75)",
-    tpText: "#fdba74",
-    slText: "#ef4444",
-    entryText: "#fed7aa",
-    dot: "#fb923c",
-  },
-  "PS-03": {
-    name: "London Core Expansion",
-    shortName: "PS-03",
-    tpFill: "rgba(163, 230, 53, 0.14)",   // lime green
-    tpBorder: "#a3e635",
-    slFill: "rgba(239, 68, 68, 0.18)",
-    slBorder: "#ef4444",
-    entryLine: "rgba(163, 230, 53, 0.75)",
-    tpText: "#a3e635",
-    slText: "#ef4444",
-    entryText: "#bef264",
-    dot: "#a3e635",
-  },
-};
+interface StrategyStyle {
+  name: string;
+  shortName: string;
+  tpFill: string;
+  tpBorder: string;
+  slFill: string;
+  slBorder: string;
+  entryLine: string;
+  tpText: string;
+  slText: string;
+  entryText: string;
+  dot: string;
+}
 
-const STRATEGIES = ["PS-01", "PS-02", "PS-03"] as const;
+const COLOR_SLOTS: Array<Omit<StrategyStyle, "name" | "shortName">> = [
+  { tpFill: "rgba(14, 165, 233, 0.16)", tpBorder: "#0ea5e9", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(14, 165, 233, 0.75)", tpText: "#38bdf8", slText: "#ef4444", entryText: "#7dd3fc", dot: "#0ea5e9" },
+  { tpFill: "rgba(251, 146, 60, 0.16)", tpBorder: "#fb923c", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(251, 146, 60, 0.75)", tpText: "#fdba74", slText: "#ef4444", entryText: "#fed7aa", dot: "#fb923c" },
+  { tpFill: "rgba(163, 230, 53, 0.14)", tpBorder: "#a3e635", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(163, 230, 53, 0.75)", tpText: "#a3e635", slText: "#ef4444", entryText: "#bef264", dot: "#a3e635" },
+  { tpFill: "rgba(192, 132, 252, 0.16)", tpBorder: "#c084fc", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(192, 132, 252, 0.75)", tpText: "#d8b4fe", slText: "#ef4444", entryText: "#e9d5ff", dot: "#c084fc" },
+  { tpFill: "rgba(45, 212, 191, 0.16)", tpBorder: "#2dd4bf", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(45, 212, 191, 0.75)", tpText: "#5eead4", slText: "#ef4444", entryText: "#99f6e4", dot: "#2dd4bf" },
+  { tpFill: "rgba(244, 114, 182, 0.16)", tpBorder: "#f472b6", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(244, 114, 182, 0.75)", tpText: "#f9a8d4", slText: "#ef4444", entryText: "#fbcfe8", dot: "#f472b6" },
+  { tpFill: "rgba(250, 204, 21, 0.16)", tpBorder: "#facc15", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(250, 204, 21, 0.75)", tpText: "#fde047", slText: "#ef4444", entryText: "#fef08a", dot: "#facc15" },
+  { tpFill: "rgba(96, 165, 250, 0.16)", tpBorder: "#60a5fa", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(96, 165, 250, 0.75)", tpText: "#93c5fd", slText: "#ef4444", entryText: "#bfdbfe", dot: "#60a5fa" },
+];
+
+const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
+  { id: "SM-01", name: "Quantile Median Channel 1:2" },
+  { id: "SM-02", name: "Anchored VWAP Fair Value 1:2" },
+  { id: "SM-03", name: "LinReg Channel Institutional 1:2" },
+  { id: "SM-04", name: "Adaptive 10-Engine Regime 1:2" },
+  { id: "SM-05", name: "Williams %R Pivot Exhaustion 1:2" },
+  { id: "SM-06", name: "Fisher CMO Aroon Matrix 1:2" },
+  { id: "SM-07", name: "High-Frequency Bull & Macro 8-Engine" },
+];
+
+function buildPaletteMap(list: Array<{ id: string; name: string }>): Record<string, StrategyStyle> {
+  const map: Record<string, StrategyStyle> = {};
+  list.forEach((s, idx) => {
+    const slot = COLOR_SLOTS[idx % COLOR_SLOTS.length];
+    map[s.id] = { ...slot, name: s.name, shortName: s.id };
+  });
+  return map;
+}
 
 interface TradeBox {
   id: string;
@@ -93,6 +78,7 @@ interface StrategyData {
 
 interface Props {
   initialUser: { id: string; name: string; email: string };
+  initialStrategies?: Array<{ id: string; name: string }>;
 }
 
 // ── Hover Tooltip (pure HTML overlay over Vela canvas) ───────────────────────
@@ -109,20 +95,25 @@ interface TooltipState {
   isWin?: boolean;
 }
 
-export function AllStrategiesChart({ initialUser }: Props) {
+export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
+  const strategyList = initialStrategies && initialStrategies.length > 0 ? initialStrategies : FALLBACK_STRATEGIES;
+  const STRATEGIES = strategyList.map((s) => s.id);
+  const STRATEGY_PALETTE = buildPaletteMap(strategyList);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<any>(null);
   const mountedRef = useRef(false);
   const candlesRef = useRef<MarketCandle[]>([]);
   const drawingIdsRef = useRef<string[]>([]);
   const allTradeBoxesRef = useRef<Array<TradeBox & { drawingIds: string[] }>>([]);
+  const primaryStrategyIdRef = useRef<string>(STRATEGIES[0] || "SM-01");
 
   const [status, setStatus] = useState<"LIVE" | "HISTORICAL" | "CONNECTING" | "ERROR">("CONNECTING");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [strategyData, setStrategyData] = useState<Record<string, StrategyData>>({});
-  const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set(STRATEGIES));
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set(STRATEGIES));
   const [tooltip, setTooltip] = useState<TooltipState>({ visible: false, x: 0, y: 0, strategyId: "", tradeType: "", direction: "", entry: 0, tp: 0, sl: 0 });
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [browserAlerts, setBrowserAlerts] = useState(false);
@@ -150,11 +141,11 @@ export function AllStrategiesChart({ initialUser }: Props) {
     }
   };
 
-  // ── Fetch data for all 3 strategies in parallel ───────────────────────────
+  // ── Fetch data for all public strategies in parallel ────────────────────────
   const fetchAllStrategies = useCallback(async (signal?: AbortSignal) => {
     const results = await Promise.allSettled(
       STRATEGIES.map((id) =>
-        fetch(`/api/chart/${id}/series?count=1500&timeframe=15`, { signal }).then((r) => r.json())
+        fetch(`/api/chart/${id}/series?count=2500&timeframe=15`, { signal }).then((r) => r.json())
       )
     );
 
@@ -386,7 +377,7 @@ export function AllStrategiesChart({ initialUser }: Props) {
   useEffect(() => {
     const iv = setInterval(async () => {
       try {
-        const r = await fetch("/api/chart/PS-01/series?count=2&timeframe=15", { cache: "no-store" });
+        const r = await fetch(`/api/chart/${primaryStrategyIdRef.current}/series?count=2&timeframe=15`, { cache: "no-store" });
         if (!r.ok) return;
         const d = await r.json();
         if (d.candles?.length > 0) {

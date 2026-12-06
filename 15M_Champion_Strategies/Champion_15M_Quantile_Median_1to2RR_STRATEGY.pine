@@ -1,0 +1,359 @@
+// © Antigravity Quant Research — Non-Parametric Quantile, Median-MAD & IQR Channel 1:2 RR Strategy
+// Instrument    : FOREXCOM:XAUUSD (Gold Spot) | Timeframe: STRICTLY 15M (15 Minutes)
+// Execution     : Confirmed Candle Close (process_orders_on_close = true) | Zero Lookahead Bias
+// Risk Profile  : Strict Fixed 1 : 2.00 RR (TP = 2.0 * SL = $28.00 / SL = $14.00 on Every Trade)
+// Core Concept  : Non-Parametric Robust Statistics — Rolling Median ± MAD (Median Absolute Deviation),
+//                 Interquartile Range (IQR = P75 - P25) Channels & Empirical PercentRank (ta.percentrank)
+
+//@version=5
+strategy("Champion_15M_Quantile_Median_1to2RR_STRATEGY", overlay=true,
+         pyramiding=4, initial_capital=100000, default_qty_type=strategy.fixed, default_qty_value=1.0,
+         margin_long=0, margin_short=0,
+         commission_type=strategy.commission.cash_per_contract, commission_value=0.0,
+         process_orders_on_close=true, calc_on_order_fills=false,
+         max_boxes_count=500, max_lines_count=500, max_labels_count=500)
+
+// ─── Timeframe Guard ───
+is15M = timeframe.isminutes and (timeframe.multiplier == 15)
+if not is15M
+    runtime.error("This strategy is calibrated strictly for the 15-Minute (15M) timeframe on Gold (FOREXCOM:XAUUSD)!")
+
+// ─── Execution & Strict 1:2 RR Bracket Inputs ───
+grp_mode = "Execution Profile & Strict 1:2.0 RR Brackets"
+modeMulti = "Multi-Engine Orthogonal (Max 4)"
+modeDual  = "Dual-Slot Balanced (Max 2)"
+modeSolo  = "Single-Slot Conservative (Max 1)"
+execMode  = input.string(modeMulti, "Portfolio Concurrency Mode", options=[modeMulti, modeDual, modeSolo], group=grp_mode)
+
+slDist   = input.float(14.0, "Fixed Stop Loss ($)", minval=5.0, maxval=30.0, step=0.5, group=grp_mode)
+tpDist   = input.float(28.0, "Fixed Take Profit ($) [1:2.0 RR]", minval=10.0, maxval=60.0, step=1.0, group=grp_mode)
+strictRR = input.bool(true, "Enforce Strict 1:2.0 RR (TP = 2.0 * SL)", group=grp_mode)
+
+grp_risk = "Risk Guards & Daily Circuit Breakers"
+maxDailyLosses = input.int(1, "Max Closed Losses Per UTC Day (0 = Off)", minval=0, maxval=5, group=grp_risk)
+maxDailyTrades = input.int(4, "Max Executed Trades Per UTC Day", minval=1, maxval=10, group=grp_risk)
+
+grp_eng = "Non-Parametric Quantile & Median Engines"
+useE1  = input.bool(true, "E1: Median(28) + 1.54 IQR Bear Rejection", group=grp_eng)
+useE2  = input.bool(true, "E2: PercentRank(28) NY Cross > 22 Long", group=grp_eng)
+useE3  = input.bool(true, "E3: Median(36) + 1.8 MAD NY Bear Wick", group=grp_eng)
+useE4  = input.bool(true, "E4: Median(15) + 1.82 IQR London Bear Wick", group=grp_eng)
+useE5  = input.bool(true, "E5: Median(21) - 2.10 IQR Bull Snapback", group=grp_eng)
+useE6  = input.bool(true, "E6: PercentRank(60) Cross > 22 Macro Long", group=grp_eng)
+useE7  = input.bool(true, "E7: Median(28) + 2.6 MAD Bear Exhaustion", group=grp_eng)
+useE8  = input.bool(true, "E8: PercentRank(28) >= 95 London Bear", group=grp_eng)
+useE9  = input.bool(true, "E9: Median(36) - 2.6 MAD London Bull", group=grp_eng)
+useE10 = input.bool(true, "E10: PercentRank(36) Cross > 22 London Wick Long", group=grp_eng)
+useE11 = input.bool(true, "E11: PercentRank(16) Cross < 78 London Bear", group=grp_eng)
+useE12 = input.bool(true, "E12: Median(36) + 2.10 IQR Bear Rejection", group=grp_eng)
+useE13 = input.bool(true, "E13: PercentRank(12) <= 10 NY Macro Wick Long", group=grp_eng)
+
+grp_vis = "Visuals & Performance HUD"
+showBoxes   = input.bool(true, "Draw Fixed Immovable Position Boxes", group=grp_vis)
+openBoxBars = input.int(16, "Open Position Box Width (Bars)", minval=4, maxval=40, group=grp_vis)
+showLabels  = input.bool(true, "Show Entry Signal Badges", group=grp_vis)
+showHUD     = input.bool(true, "Show Live Performance HUD", group=grp_vis)
+
+effTP   = strictRR ? (slDist * 2.0) : tpDist
+maxOpen = execMode == modeMulti ? 4 : execMode == modeDual ? 2 : 1
+
+// ─── Causal Regime & Context Indicators ───
+ema50  = ta.ema(close, 50)
+ema200 = ta.ema(close, 200)
+ema400 = ta.ema(close, 400)
+atr14  = ta.atr(14)
+rsi7   = ta.rsi(close, 7)
+rsi14  = ta.rsi(close, 14)
+[dp, dm, adx] = ta.dmi(14, 14)
+
+// ─── Causal Non-Parametric Median, MAD, IQR & PercentRank ───
+f_medStats(int len) =>
+    float m  = na
+    float md = na
+    float iq = na
+    if bar_index >= len - 1
+        arr = array.new_float(len)
+        for j = 0 to len - 1
+            array.set(arr, j, close[j])
+        array.sort(arr, order.ascending)
+        m  := array.get(arr, math.floor(len / 2))
+        iq := array.get(arr, math.floor(0.75 * (len - 1))) - array.get(arr, math.floor(0.25 * (len - 1)))
+        devs = array.new_float(len)
+        for j = 0 to len - 1
+            array.set(devs, j, math.abs(array.get(arr, j) - m))
+        array.sort(devs, order.ascending)
+        md := array.get(devs, math.floor(len / 2))
+    [m, md, iq]
+
+[med15, mad15, iqr15] = f_medStats(15)
+[med21, mad21, iqr21] = f_medStats(21)
+[med28, mad28, iqr28] = f_medStats(28)
+[med36, mad36, iqr36] = f_medStats(36)
+
+pr12 = ta.percentrank(close, 12)
+pr16 = ta.percentrank(close, 16)
+pr28 = ta.percentrank(close, 28)
+pr36 = ta.percentrank(close, 36)
+pr60 = ta.percentrank(close, 60)
+
+// ─── Calendar-Safe UTC Day Reset & Streak Tracking ───
+dayKey   = year(time, "UTC") * 10000 + month(time, "UTC") * 100 + dayofmonth(time, "UTC")
+monthKey = year(time, "UTC") * 100 + month(time, "UTC")
+utcHour  = hour(time, "UTC")
+
+var int   curDay      = -1
+var int   curMonth    = -1
+var int   dayTrades   = 0
+var int   dayLosses   = 0
+var float curDayPnl   = 0.0
+var float maxDayPnl   = 0.0
+var float curMonthPnl = 0.0
+
+if dayKey != curDay
+    if curDay != -1 and curDayPnl > maxDayPnl
+        maxDayPnl := curDayPnl
+    curDay := dayKey
+    dayTrades := 0
+    dayLosses := 0
+    curDayPnl := 0.0
+
+if monthKey != curMonth
+    curMonth := monthKey
+    curMonthPnl := 0.0
+
+var int prevCl     = 0
+var int curWStreak = 0
+var int maxWStreak = 0
+var int curLStreak = 0
+var int maxLStreak = 0
+
+if strategy.closedtrades > prevCl
+    for idx = prevCl to strategy.closedtrades - 1
+        p = strategy.closedtrades.profit(idx)
+        curDayPnl += p
+        curMonthPnl += p
+        if p <= 0
+            dayLosses += 1
+            curLStreak += 1
+            curWStreak := 0
+            maxLStreak := math.max(maxLStreak, curLStreak)
+        else
+            curWStreak += 1
+            curLStreak := 0
+            maxWStreak := math.max(maxWStreak, curWStreak)
+    prevCl := strategy.closedtrades
+
+isGreen = close > open
+isRed   = close < open
+body    = math.abs(close - open)
+lWick   = math.min(close, open) - low
+uWick   = high - math.max(close, open)
+smBar   = (high - low) <= 1.6 * atr14
+inLDN   = utcHour >= 6 and utcHour <= 11
+inNY    = utcHour >= 13 and utcHour <= 20
+inMAIN  = utcHour >= 6 and utcHour <= 20 and utcHour != 12
+
+reg50S  = close < ema50 and ema50 < ema50[8]
+reg50bS = reg50S and close <= ema50 + atr14 and smBar
+wickL   = isGreen and lWick >= 0.25 * body
+wickS   = isRed   and uWick >= 0.25 * body
+
+f_inTrade(prefix) =>
+    inT = false
+    if strategy.opentrades > 0
+        for i = 0 to strategy.opentrades - 1
+            if str.startswith(strategy.opentrades.entry_id(i), prefix)
+                inT := true
+    inT
+
+// ─── 13 Orthogonal Non-Parametric Quantile & Median Engines ───
+e1S  = useE1  and inMAIN and close < ema200 and isRed and rsi7 > 58 and adx >= 20 and iqr28 > 0 and high >= med28 + (2.2 * 0.7) * iqr28
+e2L  = useE2  and inNY   and close > ema50  and ema50 > ema50[8] and wickL and adx >= 20 and pr28[1] <= 22 and pr28 > 22
+e3S  = useE3  and inNY   and reg50bS        and wickS and mad36 > 0 and high >= med36 + 1.8 * mad36
+e4S  = useE4  and inLDN  and reg50S         and wickS and adx < 35  and iqr15 > 0 and high >= med15 + (2.6 * 0.7) * iqr15
+e5L  = useE5  and inMAIN and close > ema200 and isGreen and rsi14 < 48 and adx >= 20 and iqr21 > 0 and low <= med21 - (3.0 * 0.7) * iqr21
+e6L  = useE6  and inMAIN and close > ema400 and isGreen and rsi14 < 48 and adx >= 20 and pr60[1] <= 22 and pr60 > 22
+e7S  = useE7  and inMAIN and reg50bS        and isRed and mad28 > 0 and high >= med28 + 2.6 * mad28
+e8S  = useE8  and inLDN  and close < ema200 and isRed and adx >= 20 and pr28 >= 95
+e9L  = useE9  and inLDN  and close > ema200 and adx >= 20 and mad36 > 0 and low <= med36 - 2.6 * mad36
+e10L = useE10 and inLDN  and close > ema400 and wickL and adx >= 20 and pr36[1] <= 22 and pr36 > 22
+e11S = useE11 and inLDN  and close < ema400 and isRed and rsi7 > 58 and pr16[1] >= 78 and pr16 < 78
+e12S = useE12 and inMAIN and close < ema200 and isRed and rsi7 > 58 and iqr36 > 0 and high >= med36 + (3.0 * 0.7) * iqr36
+e13L = useE13 and inNY   and close > ema400 and wickL and adx >= 20 and pr12 <= 10
+
+// ─── Master Execution Dispatcher ───
+canBase = bar_index >= 205 and (maxDailyLosses == 0 or dayLosses < maxDailyLosses) and (dayTrades < maxDailyTrades) and (strategy.opentrades < maxOpen)
+
+string firedId  = ""
+string firedTag = ""
+int    firedDir = 0
+
+if canBase
+    if e1S and strategy.position_size <= 0 and not f_inTrade("E1_")
+        firedId  := "E1_S_" + str.tostring(bar_index)
+        firedTag := "[IQR28]"
+        firedDir := -1
+    else if e2L and strategy.position_size >= 0 and not f_inTrade("E2_")
+        firedId  := "E2_L_" + str.tostring(bar_index)
+        firedTag := "[PR28]"
+        firedDir := 1
+    else if e3S and strategy.position_size <= 0 and not f_inTrade("E3_")
+        firedId  := "E3_S_" + str.tostring(bar_index)
+        firedTag := "[MED36]"
+        firedDir := -1
+    else if e4S and strategy.position_size <= 0 and not f_inTrade("E4_")
+        firedId  := "E4_S_" + str.tostring(bar_index)
+        firedTag := "[IQR15]"
+        firedDir := -1
+    else if e5L and strategy.position_size >= 0 and not f_inTrade("E5_")
+        firedId  := "E5_L_" + str.tostring(bar_index)
+        firedTag := "[IQR21]"
+        firedDir := 1
+    else if e6L and strategy.position_size >= 0 and not f_inTrade("E6_")
+        firedId  := "E6_L_" + str.tostring(bar_index)
+        firedTag := "[PR60]"
+        firedDir := 1
+    else if e7S and strategy.position_size <= 0 and not f_inTrade("E7_")
+        firedId  := "E7_S_" + str.tostring(bar_index)
+        firedTag := "[MED28]"
+        firedDir := -1
+    else if e8S and strategy.position_size <= 0 and not f_inTrade("E8_")
+        firedId  := "E8_S_" + str.tostring(bar_index)
+        firedTag := "[PR28]"
+        firedDir := -1
+    else if e9L and strategy.position_size >= 0 and not f_inTrade("E9_")
+        firedId  := "E9_L_" + str.tostring(bar_index)
+        firedTag := "[MED36]"
+        firedDir := 1
+    else if e10L and strategy.position_size >= 0 and not f_inTrade("E10_")
+        firedId  := "E10_L_" + str.tostring(bar_index)
+        firedTag := "[PR36]"
+        firedDir := 1
+    else if e11S and strategy.position_size <= 0 and not f_inTrade("E11_")
+        firedId  := "E11_S_" + str.tostring(bar_index)
+        firedTag := "[PR16]"
+        firedDir := -1
+    else if e12S and strategy.position_size <= 0 and not f_inTrade("E12_")
+        firedId  := "E12_S_" + str.tostring(bar_index)
+        firedTag := "[IQR36]"
+        firedDir := -1
+    else if e13L and strategy.position_size >= 0 and not f_inTrade("E13_")
+        firedId  := "E13_L_" + str.tostring(bar_index)
+        firedTag := "[PR12]"
+        firedDir := 1
+
+if firedDir == 1
+    dayTrades += 1
+    epL = close
+    slL = epL - slDist
+    tpL = epL + effTP
+    strategy.entry(firedId, strategy.long, comment=firedTag)
+    strategy.exit("X_" + firedId, from_entry=firedId, limit=tpL, stop=slL, comment_profit="TP 2R", comment_loss="SL 1R")
+    if showLabels
+        label.new(bar_index, low - atr14 * 0.25, "▲ LONG " + firedTag + " " + str.tostring(epL, "#.##") + "\nTP " + str.tostring(tpL, "#.##") + " | SL " + str.tostring(slL, "#.##"),
+                  color=color.rgb(16, 185, 129), textcolor=color.white, style=label.style_label_up, size=size.tiny)
+
+if firedDir == -1
+    dayTrades += 1
+    epS = close
+    slS = epS + slDist
+    tpS = epS - effTP
+    strategy.entry(firedId, strategy.short, comment=firedTag)
+    strategy.exit("X_" + firedId, from_entry=firedId, limit=tpS, stop=slS, comment_profit="TP 2R", comment_loss="SL 1R")
+    if showLabels
+        label.new(bar_index, high + atr14 * 0.25, "▼ SHORT " + firedTag + " " + str.tostring(epS, "#.##") + "\nTP " + str.tostring(tpS, "#.##") + " | SL " + str.tostring(slS, "#.##"),
+                  color=color.rgb(239, 68, 68), textcolor=color.white, style=label.style_label_down, size=size.tiny)
+
+// ─── Fixed Immovable Position Boxes ───
+var int lastClosedIdx = -1
+if showBoxes and strategy.closedtrades > 0 and strategy.closedtrades - 1 > lastClosedIdx
+    for tIdx = math.max(0, lastClosedIdx + 1) to strategy.closedtrades - 1
+        tEp  = strategy.closedtrades.entry_price(tIdx)
+        tEb  = strategy.closedtrades.entry_bar_index(tIdx)
+        tXb  = math.max(tEb + 1, strategy.closedtrades.exit_bar_index(tIdx))
+        tIsL = strategy.closedtrades.size(tIdx) > 0
+        tSL  = tIsL ? (tEp - slDist) : (tEp + slDist)
+        tTP  = tIsL ? (tEp + effTP)  : (tEp - effTP)
+        bgW  = color.new(color.rgb(16, 185, 129), 82)
+        bgL  = color.new(color.rgb(239, 68, 68), 82)
+        bdW  = color.rgb(16, 185, 129)
+        bdL  = color.rgb(239, 68, 68)
+        if tIsL
+            box.new(tEb, tTP, tXb, tEp, border_color=bdW, bgcolor=bgW, border_width=1)
+            box.new(tEb, tEp, tXb, tSL, border_color=bdL, bgcolor=bgL, border_width=1)
+        else
+            box.new(tEb, tEp, tXb, tTP, border_color=bdW, bgcolor=bgW, border_width=1)
+            box.new(tEb, tSL, tXb, tEp, border_color=bdL, bgcolor=bgL, border_width=1)
+        line.new(tEb, tEp, tXb, tEp, color=color.gray, width=1, style=line.style_dashed)
+    lastClosedIdx := strategy.closedtrades - 1
+
+var box  liveTPBox = na
+var box  liveSLBox = na
+var line liveMidLn = na
+if showBoxes and barstate.islast
+    box.delete(liveTPBox)
+    box.delete(liveSLBox)
+    line.delete(liveMidLn)
+    if strategy.opentrades > 0
+        opIdx = strategy.opentrades - 1
+        opEp  = strategy.opentrades.entry_price(opIdx)
+        opBar = strategy.opentrades.entry_bar_index(opIdx)
+        endB  = opBar + openBoxBars
+        isOpL = strategy.opentrades.size(opIdx) > 0
+        opSL  = isOpL ? (opEp - slDist) : (opEp + slDist)
+        opTP  = isOpL ? (opEp + effTP)  : (opEp - effTP)
+        if isOpL
+            liveTPBox := box.new(opBar, opTP, endB, opEp, border_color=color.rgb(16, 185, 129), bgcolor=color.new(color.rgb(16, 185, 129), 82), border_width=1)
+            liveSLBox := box.new(opBar, opEp, endB, opSL, border_color=color.rgb(239, 68, 68), bgcolor=color.new(color.rgb(239, 68, 68), 82), border_width=1)
+        else
+            liveTPBox := box.new(opBar, opEp, endB, opTP, border_color=color.rgb(16, 185, 129), bgcolor=color.new(color.rgb(16, 185, 129), 82), border_width=1)
+            liveSLBox := box.new(opBar, opSL, endB, opEp, border_color=color.rgb(239, 68, 68), bgcolor=color.new(color.rgb(239, 68, 68), 82), border_width=1)
+        liveMidLn := line.new(opBar, opEp, endB, opEp, color=color.gray, width=1, style=line.style_dashed)
+
+// ─── Live Performance HUD Table ───
+var table hudTable = table.new(position.top_right, 2, 10, bgcolor=color.new(color.rgb(15, 23, 42), 10), border_color=color.rgb(51, 65, 85), border_width=1)
+if showHUD and barstate.islast
+    totT  = strategy.closedtrades
+    winT  = strategy.wintrades
+    losT  = strategy.losstrades
+    wr    = totT > 0 ? (winT / totT) * 100.0 : 0.0
+    netP  = strategy.netprofit
+    netR  = netP / slDist
+    mDD   = strategy.max_drawdown
+    mDDR  = mDD / slDist
+    calm  = mDD > 0 ? (netP / mDD) : 0.0
+    pfV   = strategy.grossloss != 0 ? strategy.grossprofit / math.abs(strategy.grossloss) : (strategy.grossprofit > 0 ? 999.0 : 0.0)
+    pkDay = math.max(maxDayPnl, curDayPnl)
+    cPct  = netP > 0 ? (pkDay / netP) * 100.0 : 0.0
+    nSign = netP >= 0 ? "+" : "-"
+    mR    = curMonthPnl / slDist
+    mSign = curMonthPnl >= 0 ? "+" : "-"
+    pStat = strategy.position_size > 0 ? "OPEN LONG (" + str.tostring(strategy.opentrades) + ")" : strategy.position_size < 0 ? "OPEN SHORT (" + str.tostring(strategy.opentrades) + ")" : "FLAT · ARMED"
+
+    table.cell(hudTable, 0, 0, "QUANTILE MEDIAN 1:2 RR", bgcolor=color.rgb(30, 41, 59), text_color=color.rgb(245, 158, 11), text_size=size.small)
+    table.cell(hudTable, 1, 0, "15M GOLD · LIVE HUD", bgcolor=color.rgb(30, 41, 59), text_color=color.rgb(56, 189, 248), text_size=size.small)
+    table.cell(hudTable, 0, 1, "Win Rate (Trades)", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 1, str.tostring(wr, "#.##") + "% (" + str.tostring(winT) + "W/" + str.tostring(losT) + "L · " + str.tostring(totT) + "T)", text_color=wr >= 85.0 ? color.rgb(74, 222, 128) : color.white, text_size=size.small)
+    table.cell(hudTable, 0, 2, "Fixed Risk-Reward", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 2, "1:" + str.tostring(effTP / slDist, "#.##") + " ($" + str.tostring(slDist, "#.##") + " SL / $" + str.tostring(effTP, "#.##") + " TP)", text_color=color.rgb(74, 222, 128), text_size=size.small)
+    table.cell(hudTable, 0, 3, "Profit Factor", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 3, str.tostring(pfV, "#.##"), text_color=pfV >= 5.0 ? color.rgb(74, 222, 128) : color.white, text_size=size.small)
+    table.cell(hudTable, 0, 4, "Total Net Return", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 4, nSign + "$" + str.tostring(math.abs(netP), "#.##") + " (" + nSign + str.tostring(math.abs(netR), "#.##") + "R)", text_color=netP >= 0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(hudTable, 0, 5, "Current Month PnL", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 5, mSign + "$" + str.tostring(math.abs(curMonthPnl), "#.##") + " (" + mSign + str.tostring(math.abs(mR), "#.##") + "R)", text_color=curMonthPnl >= 0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(hudTable, 0, 6, "Max DD / Calmar", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 6, "$" + str.tostring(mDD, "#.##") + " (" + str.tostring(mDDR, "#.##") + "R) / " + str.tostring(calm, "#.##"), text_color=color.rgb(56, 189, 248), text_size=size.small)
+    table.cell(hudTable, 0, 7, "Consecutive Streaks", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 7, "Max W: " + str.tostring(maxWStreak) + " | Max L: " + str.tostring(maxLStreak), text_color=color.rgb(74, 222, 128), text_size=size.small)
+    table.cell(hudTable, 0, 8, "Max Day Share", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 8, str.tostring(cPct, "#.#") + "% (Rule <= 40%)", text_color=cPct <= 40.0 ? color.rgb(74, 222, 128) : color.rgb(248, 113, 113), text_size=size.small)
+    table.cell(hudTable, 0, 9, "Engine Status", text_color=color.white, text_size=size.small)
+    table.cell(hudTable, 1, 9, pStat, text_color=color.rgb(56, 189, 248), text_size=size.small)
+
+// ─── Indicator Plots ───
+plot(med28, "Median(28)", color=color.new(color.yellow, 25), linewidth=2)
+plot(med28 + 1.54 * iqr28, "Median(28) + 1.54 IQR", color=color.new(color.red, 55), linewidth=1)
+plot(med28 - 1.54 * iqr28, "Median(28) - 1.54 IQR", color=color.new(color.green, 55), linewidth=1)
+plot(ema50,  "EMA 50", color=color.new(color.orange, 35), linewidth=1)
+plot(ema200, "EMA 200", color=color.new(color.blue, 25), linewidth=2)

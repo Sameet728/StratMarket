@@ -34,80 +34,8 @@ export interface PineStrategyDefinition {
   maxDailyTrades: number;
 }
 
-export const PINE_STRATEGIES: PineStrategyDefinition[] = [
-  {
-    id: "PS-01",
-    slug: "ps-01",
-    name: "Grandmaster Dual 10R / 8R",
-    instrument: "XAUUSD",
-    timeframe: "15",
-    bandLength: 28,
-    bandMult: 2.1,
-    emaMacroLen: 200,
-    emaFastLen: 50,
-    atrLen: 14,
-    offsetVal: 4.0,
-    crashFilterAtr: 1.25,
-    rsiLen: 14,
-    rsiLongThresh: 52,
-    rsiShortThresh: 48,
-    tpDist: 14.0,
-    slDist: 13.75,
-    sessionStart: 1,
-    sessionEnd: 20,
-    excludeHour12: true,
-    maxDailyLosses: 1,
-    maxDailyTrades: 2,
-  },
-  {
-    id: "PS-02",
-    slug: "ps-02",
-    name: "US Afternoon Reversal",
-    instrument: "XAUUSD",
-    timeframe: "15",
-    bandLength: 30,
-    bandMult: 2.0,
-    emaMacroLen: 200,
-    emaFastLen: 50,
-    atrLen: 14,
-    offsetVal: 2.0,
-    crashFilterAtr: 1.5,
-    rsiLen: 14,
-    rsiLongThresh: 52,
-    rsiShortThresh: 48,
-    tpDist: 18.0,
-    slDist: 13.75,
-    sessionStart: 14,
-    sessionEnd: 22,
-    excludeHour12: false,
-    maxDailyLosses: 1,
-    maxDailyTrades: 2,
-  },
-  {
-    id: "PS-03",
-    slug: "ps-03",
-    name: "London Core Expansion",
-    instrument: "XAUUSD",
-    timeframe: "15",
-    bandLength: 28,
-    bandMult: 2.1,
-    emaMacroLen: 200,
-    emaFastLen: 50,
-    atrLen: 14,
-    offsetVal: 3.0,
-    crashFilterAtr: 1.25,
-    rsiLen: 14,
-    rsiLongThresh: 52,
-    rsiShortThresh: 48,
-    tpDist: 16.0,
-    slDist: 13.75,
-    sessionStart: 4,
-    sessionEnd: 20,
-    excludeHour12: true,
-    maxDailyLosses: 1,
-    maxDailyTrades: 2,
-  },
-];
+// Active strategies are fetched dynamically every 60s from /api/internal/vps-strategies (only PUBLIC strategies).
+export const PINE_STRATEGIES: PineStrategyDefinition[] = [];
 
 interface StrategyState {
   position: 0 | 1 | -1; // 0 = flat, 1 = long, -1 = short
@@ -352,13 +280,13 @@ export class PineStrategyRunner {
     const state = this.ensureState(strat.id);
 
     try {
-      // 1. Fetch latest institutional market candles from TradingView
+      // 1. Fetch latest institutional market candles from TradingView (1500 bars for EMA400 / Weekly VWAP convergence)
       let candles: any[] = [];
       try {
         const raw = await getCandles({
           symbol: `FOREXCOM:${strat.instrument}`,
           timeframe: strat.timeframe,
-          count: 500,
+          count: 1500,
         });
         if (raw && raw.length > 0) {
           candles = raw;
@@ -369,7 +297,7 @@ export class PineStrategyRunner {
           const fallback = await getCandles({
             symbol: `OANDA:${strat.instrument}`,
             timeframe: strat.timeframe,
-            count: 500,
+            count: 1500,
           });
           if (fallback && fallback.length > 0) {
             candles = fallback;
@@ -430,9 +358,11 @@ export class PineStrategyRunner {
           return ev.barTime > prevBarTime && ev.barTime <= barTime;
         });
 
-        for (const ev of freshEvents) {
+        for (let evIdx = 0; evIdx < freshEvents.length; evIdx++) {
+          const ev = freshEvents[evIdx];
+          const safeEntryId = (ev.entryId || String(evIdx)).toLowerCase().replace(/[^a-z0-9]/g, "");
           const dispatchRes = await this.dispatcher.dispatchSignal({
-            sourceEventId: `vps_pine_${strat.id.toLowerCase()}_${ev.signalType.toLowerCase()}_${ev.barTime}`,
+            sourceEventId: `vps_pine_${strat.id.toLowerCase()}_${ev.signalType.toLowerCase()}_${ev.barTime}_${safeEntryId}`,
             strategyId: strat.id,
             strategyVersion: strat.version || "1.0.0",
             instrument: strat.instrument,
@@ -443,9 +373,11 @@ export class PineStrategyRunner {
             entryPrice: ev.entryPrice,
             stopLoss: ev.stopLoss,
             targetPrice: ev.targetPrice,
+            entryId: ev.entryId,
+            comment: ev.comment,
             signalProvenance: "VPS_PINE_CUSTOM_SCRIPT_RUNNER",
-          });
-          console.log(`[VPS Pine] ⚡ Custom ${strat.id} (${strat.name}) ${ev.direction} ${ev.signalType} dispatched:`, dispatchRes);
+          } as any);
+          console.log(`[VPS Pine] ⚡ Custom ${strat.id} (${strat.name}) ${ev.direction} ${ev.signalType} [${ev.entryId || ""}] dispatched:`, dispatchRes);
         }
 
         this.saveState();
