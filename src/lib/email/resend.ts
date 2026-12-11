@@ -407,6 +407,13 @@ export async function sendSignalAlertEmail(params: {
 
   // Determine standard strategy payoff ratio if not provided
   const DEFAULT_RATIOS: Record<string, string> = {
+    "SM-01": "+2.00R",
+    "SM-02": "+2.00R",
+    "SM-03": "+2.00R",
+    "SM-04": "+2.00R",
+    "SM-05": "+2.00R",
+    "SM-06": "+2.00R",
+    "SM-07": "+1.03R",
     "PS-01": "+1.02R",
     "PS-02": "+1.31R",
     "PS-03": "+1.16R",

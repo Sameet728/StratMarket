@@ -140,12 +140,18 @@ export async function dispatchTelegramSignalAlert(params: {
   let messageText = "";
 
   if (isTP) {
+    const defaultTpR =
+      params.strategyId.toUpperCase() === "SM-07"
+        ? "+1.03R"
+        : params.strategyId.toUpperCase().startsWith("SM-")
+        ? "+2.00R"
+        : "+1.02R";
     messageText = `🎯 <b>[TAKE PROFIT HIT] ${params.strategyName} (${params.strategyId})</b>
 Trade #${params.tradeNumber || "Active"} • ${params.instrument} · ${params.timeframe}
 
 🏆 <b>Outcome: Target Reached!</b>
 💵 <b>Exit Price:</b> $${params.exitPrice ? Number(params.exitPrice).toFixed(2) : params.targetPrice ? Number(params.targetPrice).toFixed(2) : "Target Hit"}
-💰 <b>Gain Realized:</b> <code>${params.pnlR || "+1.02R"}</code> Payoff
+💰 <b>Gain Realized:</b> <code>${params.pnlR || defaultTpR}</code> Payoff
 ⏱️ <b>Time:</b> ${timeStr}
 
 🔗 <a href="${chartUrl}">Stream Live Chart</a>`;

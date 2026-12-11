@@ -232,6 +232,9 @@ export async function POST(request: NextRequest) {
             profitUsd: typeof bodyData.profitUsd === "number" ? bodyData.profitUsd : undefined,
             sourceEventId: parsed.data.sourceEventId,
             extraRecipients: result.subscriberEmails,
+            winRate: strategy?.metrics?.winRate,
+            profitFactor: strategy?.metrics?.profitFactor,
+            maxDrawdown: strategy?.metrics?.maxDrawdown,
           });
 
           // ✅ Update delivery records with REAL outcomes (SENT/FAILED) from Resend response
