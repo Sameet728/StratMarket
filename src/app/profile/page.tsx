@@ -857,9 +857,9 @@ export default function ProfilePage() {
                         fontWeight: 700,
                         padding: "2px 8px",
                         borderRadius: 10,
-                        background: "rgba(163, 230, 53, 0.1)",
-                        color: "#a3e635",
-                        border: "1px solid rgba(163, 230, 53, 0.3)",
+                        background: "rgba(255, 255, 255, 0.05)",
+                        color: "#e4e4e7",
+                        border: "1px solid rgba(255, 255, 255, 0.14)",
                       }}
                     >
                       ● 100% FREE ACCESS
@@ -939,7 +939,7 @@ export default function ProfilePage() {
                           {s.name}
                         </h3>
 
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#a3e635", fontWeight: 600, marginTop: 6 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#e4e4e7", fontWeight: 600, marginTop: 6 }}>
                           <span>●</span>
                           <span>Full Live Access</span>
                         </div>
@@ -1130,9 +1130,9 @@ export default function ProfilePage() {
                         fontWeight: 700,
                         padding: "2px 8px",
                         borderRadius: 10,
-                        background: browserAlertsEnabled ? "rgba(163, 230, 53, 0.15)" : "rgba(255, 255, 255, 0.06)",
-                        color: browserAlertsEnabled ? "#a3e635" : "#a1a1aa",
-                        border: `1px solid ${browserAlertsEnabled ? "rgba(163, 230, 53, 0.3)" : "rgba(255, 255, 255, 0.1)"}`,
+                        background: browserAlertsEnabled ? "rgba(255, 255, 255, 0.07)" : "rgba(255, 255, 255, 0.06)",
+                        color: browserAlertsEnabled ? "#e4e4e7" : "#a1a1aa",
+                        border: `1px solid ${browserAlertsEnabled ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.1)"}`,
                       }}
                     >
                       {browserAlertsEnabled ? "PUSH ACTIVE" : "PUSH OFF"}
@@ -1249,7 +1249,7 @@ export default function ProfilePage() {
                               </div>
                               <div style={{ fontSize: 12, color: "var(--mut)", marginTop: 4 }}>
                                 Delivering to: <code style={{ color: "#ffffff" }}>{signalEmail}</code>
-                                <span style={{ color: "#a3e635", marginLeft: 10, fontSize: 11.5 }}>
+                                <span style={{ color: "#e4e4e7", marginLeft: 10, fontSize: 11.5 }}>
                                   ● Free Live Signals
                                 </span>
                               </div>
@@ -2246,7 +2246,7 @@ export default function ProfilePage() {
                         id: "PS-03",
                         name: "London Core Expansion",
                         instrument: "XAUUSD · M15",
-                        color: "#84cc16",
+                        color: "#d4d4d8",
                         defaultMagic: 10103,
                       },
                     ].map((strat) => {

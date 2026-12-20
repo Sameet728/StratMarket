@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { MarketplaceCatalogue } from "@/components/MarketplaceCatalogue";
@@ -7,8 +6,20 @@ import type { Metadata } from "next";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Strategy Marketplace — StratMarket by Elvaris Capital (elvariscapital.in)",
-  description: "Browse systematic quantitative trading strategies by Elvaris Capital. Filter by instrument, timeframe, and category with audited backtest reports.",
+  title: "Free Trading Strategies & Live Signals Catalog",
+  description:
+    "Browse 100% free quantitative trading strategies, XAUUSD gold Pine Script models, live signal overlays, and audited backtest reports built for research and educational purposes by Elvaris Capital.",
+  keywords: [
+    "free trading strategies",
+    "free XAUUSD strategies",
+    "free gold trading signals",
+    "free Pine Script v5 strategies",
+    "algorithmic strategy catalog",
+    "quantitative backtest reports",
+  ],
+  alternates: {
+    canonical: "https://stratmarket.elvariscapital.in/market",
+  },
 };
 
 export default async function MarketPage() {
@@ -17,41 +28,12 @@ export default async function MarketPage() {
 
   return (
     <div className="page" id="p-market">
-      <section className="b">
+      <section className="b" style={{ paddingTop: "110px", paddingBottom: "96px" }}>
         <div className="wrap">
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
-            <span
-              style={{
-                fontSize: "11px",
-                fontFamily: "var(--font-mono, monospace)",
-                color: "#e4e4e7",
-                background: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid rgba(255, 255, 255, 0.15)",
-                padding: "2px 8px",
-                borderRadius: "999px",
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              By Elvaris Capital · <a href="https://elvariscapital.in" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>elvariscapital.in ↗</a>
-            </span>
-          </div>
-
-          <h2>Marketplace</h2>
-          <p className="lede">
-            Quantitative Pine Script and Python strategies evaluated by the <strong>Elvaris Capital</strong> quant engine. Real database-backed queries with multi-dimensional filtering, provenance data, and open-access live charting.
+          <h2 style={{ marginBottom: "8px" }}>Strategies.</h2>
+          <p className="lede" style={{ maxWidth: "520px", marginBottom: "28px" }}>
+            Free XAUUSD strategies with backtest reports and live chart signals—for research and education.
           </p>
-
-          <div style={{ margin: "20px 0 32px", display: "flex", gap: "10px", flexWrap: "wrap" }}>
-            <Link href="/docs/algorithmic-strategies" className="pill g sm">
-              Strategy Catalog Documentation →
-            </Link>
-            <Link href="/docs/quantitative-methodology" className="pill g sm">
-              Backtesting Methodology →
-            </Link>
-          </div>
 
           <MarketplaceCatalogue initialStrategies={strategies} />
         </div>

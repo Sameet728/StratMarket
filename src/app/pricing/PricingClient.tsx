@@ -315,7 +315,7 @@ export function PricingClient({
                     ? "All-Access Portfolio Active"
                     : `Single Strategy Active: ${activeSingleEntitlements.map((e) => e.strategyId).join(", ")}`}
                 </span>
-                <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 12, background: "rgba(163, 230, 53, 0.12)", color: "#a3e635", border: "1px solid rgba(163, 230, 53, 0.3)" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 12, background: "rgba(255, 255, 255, 0.05)", color: "#e4e4e7", border: "1px solid rgba(255, 255, 255, 0.14)" }}>
                   ● PRO ACTIVE
                 </span>
               </div>
@@ -598,7 +598,7 @@ export function PricingClient({
               transform: "translateX(-50%)",
               background: activeAllAccessEntitlement
                 ? "#ffffff"
-                : "linear-gradient(90deg, #a3e635, #bef264)",
+                : "linear-gradient(90deg, #e4e4e7, #ffffff)",
               color: "#000000",
               fontWeight: 800,
               fontSize: 11,
@@ -606,7 +606,7 @@ export function PricingClient({
               padding: "4px 16px",
               borderRadius: 20,
               textTransform: "uppercase",
-              boxShadow: activeAllAccessEntitlement ? "none" : "0 4px 14px rgba(163, 230, 53, 0.4)",
+              boxShadow: activeAllAccessEntitlement ? "none" : "0 4px 14px rgba(255, 255, 255, 0.18)",
             }}
           >
             {activeAllAccessEntitlement

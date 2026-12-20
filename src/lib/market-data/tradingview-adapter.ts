@@ -7,10 +7,12 @@ import { MarketCandle, MarketDataProvider, MarketDataStatus } from "./types";
 interface CacheEntry {
   timestamp: number;
   candles: MarketCandle[];
+  isFallback?: boolean;
 }
 
 export class TradingViewDataAdapter implements MarketDataProvider {
   private cache: Map<string, CacheEntry> = new Map();
+  private inFlight: Map<string, Promise<MarketCandle[]>> = new Map();
   private cacheTtlMs: number = 60000; // 60-second fresh cache
   private isRevalidating: Set<string> = new Set();
   private status: MarketDataStatus = "LIVE";
@@ -73,10 +75,10 @@ export class TradingViewDataAdapter implements MarketDataProvider {
     // Dynamic TTL: 1500ms for real-time streaming polls (count <= 50), 20000ms for deep history
     const dynamicTtlMs = effectiveCount <= 50 ? 1500 : 20000;
 
-    // Stale-While-Revalidate: Return cached bars instantly (0ms)
+    // Stale-While-Revalidate: Return cached REAL bars instantly (0ms)
     const cached = this.cache.get(cacheKey);
     const now = Date.now();
-    if (cached) {
+    if (cached && !cached.isFallback) {
       const age = now - cached.timestamp;
       if (age < dynamicTtlMs) {
         return cached.candles;
@@ -93,7 +95,17 @@ export class TradingViewDataAdapter implements MarketDataProvider {
       }
     }
 
-    return this.fetchRemoteBars(tvSymbol, tvTimeframe, effectiveCount, cacheKey);
+    // Coalesce concurrent requests for the same key into ONE TradingView call
+    const existing = this.inFlight.get(cacheKey);
+    if (existing) {
+      return existing;
+    }
+
+    const request = this.fetchRemoteBars(tvSymbol, tvTimeframe, effectiveCount, cacheKey).finally(() => {
+      this.inFlight.delete(cacheKey);
+    });
+    this.inFlight.set(cacheKey, request);
+    return request;
   }
 
   private async fetchRemoteBars(
@@ -110,12 +122,17 @@ export class TradingViewDataAdapter implements MarketDataProvider {
       });
 
       const timeoutPromise = new Promise((_, reject) =>
-        setTimeout(() => reject(new Error(`TradingView request timed out after 5000ms`)), 5000)
+        setTimeout(() => reject(new Error(`TradingView request timed out after 12000ms`)), 12000)
       );
 
       const rawCandles = (await Promise.race([fetchPromise, timeoutPromise])) as any[];
 
       if (!rawCandles || rawCandles.length === 0) {
+        // Preserve any previously cached real bars instead of overwriting with synthetic sine waves
+        const existingReal = this.cache.get(cacheKey);
+        if (existingReal && !existingReal.isFallback) {
+          return existingReal.candles;
+        }
         return this.generateFallbackBars(tvSymbol, effectiveCount, cacheKey);
       }
 
@@ -123,6 +140,11 @@ export class TradingViewDataAdapter implements MarketDataProvider {
     } catch (err: any) {
       console.warn(`[TradingViewDataAdapter] Remote fetch notice for ${tvSymbol} (${tvTimeframe}):`, err?.message || err);
       this.status = "HISTORICAL";
+      // Preserve any previously cached real bars instead of poisoning the cache with synthetic data
+      const existingReal = this.cache.get(cacheKey);
+      if (existingReal && !existingReal.isFallback) {
+        return existingReal.candles;
+      }
       return this.generateFallbackBars(tvSymbol, effectiveCount, cacheKey);
     }
   }
@@ -166,7 +188,11 @@ export class TradingViewDataAdapter implements MarketDataProvider {
       });
     }
     if (cacheKey) {
-      this.cache.set(cacheKey, { timestamp: Date.now(), candles });
+      const existing = this.cache.get(cacheKey);
+      // Never overwrite real candles with synthetic fallback candles
+      if (!existing || existing.isFallback) {
+        this.cache.set(cacheKey, { timestamp: Date.now(), candles, isFallback: true });
+      }
     }
     return candles;
   }
@@ -188,10 +214,11 @@ export class TradingViewDataAdapter implements MarketDataProvider {
     // Sort ascending by time
     transformed.sort((a, b) => a.time - b.time);
 
-    // Save to cache
+    // Save real candles to cache (always replaces fallback)
     this.cache.set(cacheKey, {
       timestamp: Date.now(),
       candles: transformed,
+      isFallback: false,
     });
     this.status = "LIVE";
 

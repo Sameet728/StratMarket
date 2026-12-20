@@ -65,7 +65,7 @@ export default function WalkForwardOptimizationDoc() {
             fontSize: "11px",
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            color: "#a3e635",
+            color: "#e4e4e7",
             fontWeight: 700,
             display: "inline-block",
             marginBottom: "8px",
@@ -99,7 +99,7 @@ export default function WalkForwardOptimizationDoc() {
           </ul>
 
           <div style={{ background: "rgba(0, 0, 0, 0.5)", border: "1px solid rgba(255, 255, 255, 0.1)", borderRadius: "8px", padding: "16px" }}>
-            <div style={{ fontSize: "12px", color: "#a3e635", fontWeight: 700, marginBottom: "4px" }}>
+            <div style={{ fontSize: "12px", color: "#e4e4e7", fontWeight: 700, marginBottom: "4px" }}>
               Walk-Forward Efficiency Metric (WFE)
             </div>
             <div style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "14px", color: "#ffffff" }}>
@@ -134,7 +134,7 @@ export default function WalkForwardOptimizationDoc() {
           <p style={{ margin: "0 0 12px" }}>
             Following the academic framework of Marcos López de Prado, we compute the <strong>Deflated Sharpe Ratio (DSR)</strong>, which mathematically penalizes backtest performance for the number of parameter combinations tested:
           </p>
-          <div style={{ background: "#09090b", border: "1px solid #27272a", borderRadius: "8px", padding: "14px 18px", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", color: "#a3e635" }}>
+          <div style={{ background: "#09090b", border: "1px solid #27272a", borderRadius: "8px", padding: "14px 18px", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", color: "#e4e4e7" }}>
             p-Value(DSR) &lt; 0.01 ⇒ 99% Confidence against random data snooping
           </div>
         </section>

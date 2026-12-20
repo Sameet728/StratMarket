@@ -180,8 +180,8 @@ export function ChartToolbar({
               width: 6,
               height: 6,
               borderRadius: "50%",
-              background: showBoxes ? "#a3e635" : "#52525b",
-              boxShadow: showBoxes ? "0 0 6px #a3e635" : "none",
+              background: showBoxes ? "#e4e4e7" : "#52525b",
+              boxShadow: showBoxes ? "0 0 6px #e4e4e7" : "none",
               display: "inline-block",
             }}
           />
@@ -226,11 +226,11 @@ export function ChartToolbar({
           <span
             className="feed-dot"
             style={{
-              background: isLive ? "#a3e635" : "#71717a",
-              boxShadow: isLive ? "0 0 8px #a3e635" : "none",
+              background: isLive ? "#e4e4e7" : "#71717a",
+              boxShadow: isLive ? "0 0 8px #e4e4e7" : "none",
             }}
           />
-          <span style={{ color: isLive ? "#a3e635" : "inherit" }}>{isLive ? "Live" : "Connecting"}</span>
+          <span style={{ color: isLive ? "#e4e4e7" : "inherit" }}>{isLive ? "Live" : "Connecting"}</span>
         </div>
 
         {/* Direct Link to Combined All-Strategies Chart */}

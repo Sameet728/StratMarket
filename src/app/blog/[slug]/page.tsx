@@ -179,9 +179,9 @@ export default async function BlogPostPage({ params }: Props) {
                 style={{
                   fontSize: 11.5,
                   fontWeight: 700,
-                  color: "#a3e635",
-                  background: "rgba(163, 230, 53, 0.08)",
-                  border: "1px solid rgba(163, 230, 53, 0.25)",
+                  color: "#e4e4e7",
+                  background: "rgba(255, 255, 255, 0.04)",
+                  border: "1px solid rgba(255, 255, 255, 0.11)",
                   padding: "4px 10px",
                   borderRadius: 6,
                   textTransform: "uppercase",
@@ -223,12 +223,12 @@ export default async function BlogPostPage({ params }: Props) {
                   height: 38,
                   borderRadius: "50%",
                   background: "#18181b",
-                  border: "1px solid rgba(163, 230, 53, 0.3)",
+                  border: "1px solid rgba(255, 255, 255, 0.14)",
                   display: "grid",
                   placeItems: "center",
                 }}
               >
-                <StratMarketLogo size={18} color="#a3e635" />
+                <StratMarketLogo size={18} color="#e4e4e7" />
               </div>
               <div>
                 <div style={{ fontSize: 13.5, fontWeight: 700, color: "#ffffff" }}>
@@ -244,16 +244,16 @@ export default async function BlogPostPage({ params }: Props) {
           {/* Key Architectural Takeaways Box (GEO / Featured Snippet Hook) */}
           <div
             style={{
-              background: "linear-gradient(180deg, rgba(163, 230, 53, 0.06) 0%, rgba(163, 230, 53, 0.01) 100%)",
-              border: "1px solid rgba(163, 230, 53, 0.25)",
+              background: "linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.00) 100%)",
+              border: "1px solid rgba(255, 255, 255, 0.11)",
               borderRadius: 14,
               padding: "22px 24px",
               marginBottom: 40,
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#a3e635", boxShadow: "0 0 8px #a3e635" }} />
-              <h3 style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#a3e635", margin: 0 }}>
+              <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#e4e4e7", boxShadow: "0 0 8px #e4e4e7" }} />
+              <h3 style={{ fontSize: 13, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#e4e4e7", margin: 0 }}>
                 Executive Quantitative Summary &amp; Key Findings
               </h3>
             </div>
@@ -283,7 +283,7 @@ export default async function BlogPostPage({ params }: Props) {
               }}
             >
               <div>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#a3e635", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#e4e4e7", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>
                   Verified Systematic Model
                 </div>
                 <div style={{ fontSize: 16, fontWeight: 800, color: "#ffffff" }}>
@@ -373,7 +373,7 @@ export default async function BlogPostPage({ params }: Props) {
                       overflowX: "auto",
                       fontSize: 13,
                       fontFamily: "var(--font-mono, monospace)",
-                      color: "#a3e635",
+                      color: "#e4e4e7",
                       lineHeight: 1.6,
                       margin: "20px 0",
                     }}
@@ -487,7 +487,7 @@ export default async function BlogPostPage({ params }: Props) {
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
                 <StratMarketLogo size={16} color="#ffffff" />
                 <span style={{ fontSize: 14, fontWeight: 700, color: "#fff" }}>StratMarket Research Desk</span>
-                <span style={{ fontSize: 11, color: "#a3e635", border: "1px solid rgba(163, 230, 53, 0.3)", padding: "1px 6px", borderRadius: 4 }}>
+                <span style={{ fontSize: 11, color: "#e4e4e7", border: "1px solid rgba(255, 255, 255, 0.14)", padding: "1px 6px", borderRadius: 4 }}>
                   by Elvaris Capital
                 </span>
               </div>

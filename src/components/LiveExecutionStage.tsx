@@ -62,8 +62,8 @@ export function LiveExecutionStage() {
 
     const elements = candles.map((c, i) => {
       const isUp = c.close >= c.open;
-      const color = isUp ? "#a3e635" : "#52525b";
-      const fill = isUp ? "rgba(163, 230, 53, 0.22)" : "#0a0a0a";
+      const color = isUp ? "#e4e4e7" : "#52525b";
+      const fill = isUp ? "rgba(244, 244, 245, 0.14)" : "#0a0a0a";
       const x = i * w + 2;
       const bodyTop = y(Math.max(c.open, c.close));
       const bodyHeight = Math.max(2, Math.abs(y(c.open) - y(c.close)));
@@ -146,15 +146,15 @@ export function LiveExecutionStage() {
               x2="1000"
               y1={svgData.lastY}
               y2={svgData.lastY}
-              stroke="var(--lime, #a3e635)"
+              stroke="rgba(244, 244, 245, 0.45)"
               strokeDasharray="4 4"
-              strokeWidth="1.2"
+              strokeWidth="1"
             />
             <text
               x="988"
               y={svgData.lastY - 6}
               textAnchor="end"
-              fill="var(--lime, #a3e635)"
+              fill="#f4f4f5"
               fontSize="12"
               fontFamily="JetBrains Mono, monospace"
               fontWeight="600"
@@ -174,7 +174,7 @@ export function LiveExecutionStage() {
 
               return (
                 <g key={i}>
-                  <path d={pathD} fill={sig.isBuy ? "var(--lime, #a3e635)" : "#ef4444"} />
+                  <path d={pathD} fill={sig.isBuy ? "#34d399" : "#fb7185"} />
                 </g>
               );
             })}

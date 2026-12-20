@@ -405,8 +405,8 @@ export function StrategyChart({
                   { time: tb.exitTime, price: tb.tpPrice },
                 ],
                 style: {
-                  fillColor: "rgba(163, 230, 53, 0.18)",
-                  lineColor: "#a3e635",
+                  fillColor: "rgba(52, 211, 153, 0.08)",
+                  lineColor: "#34d399",
                   lineWidth: 1.5,
                   lineStyle: "solid",
                 },
@@ -455,7 +455,7 @@ export function StrategyChart({
                 ],
                 text: {
                   value: tpLabel,
-                  color: "#a3e635",
+                  color: "#34d399",
                   size: "small",
                   hAlign: "left",
                   vAlign: tb.type === "LONG" ? "bottom" : "top",
@@ -526,7 +526,7 @@ export function StrategyChart({
               const isTP = lvl.name.toLowerCase().includes("take profit") || lvl.name.toLowerCase().includes("tp");
               const isSL = lvl.name.toLowerCase().includes("stop loss") || lvl.name.toLowerCase().includes("sl");
               const isEntry = lvl.name.toLowerCase().includes("entry");
-              const color = isTP ? "#a3e635" : isSL ? "#ef4444" : isEntry ? "#ffffff" : "#a1a1aa";
+              const color = isTP ? "#34d399" : isSL ? "#ef4444" : isEntry ? "#ffffff" : "#a1a1aa";
               const labelPrefix = isTP ? "Active TP" : isSL ? "Active SL" : isEntry ? "Active Entry" : "Market";
 
               const line = ws.chart.drawings.add("trendline", {

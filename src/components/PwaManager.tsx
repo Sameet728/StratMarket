@@ -131,8 +131,8 @@ export function PwaManager() {
           alignItems: "center",
           gap: "10px",
           background: "#09090b",
-          border: "1px solid rgba(163, 230, 53, 0.3)",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(163, 230, 53, 0.15)",
+          border: "1px solid rgba(255, 255, 255, 0.14)",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 255, 255, 0.07)",
           padding: "10px 14px",
           borderRadius: "12px",
           backdropFilter: "blur(12px)",
@@ -193,7 +193,7 @@ export function PwaManager() {
             type="button"
             onClick={handleInstallClick}
             style={{
-              background: "#a3e635",
+              background: "#e4e4e7",
               color: "#000000",
               border: "none",
               padding: "6px 12px",
@@ -283,7 +283,7 @@ export function PwaManager() {
               style={{
                 marginTop: "20px",
                 width: "100%",
-                background: "#a3e635",
+                background: "#e4e4e7",
                 color: "#000000",
                 border: "none",
                 padding: "10px",

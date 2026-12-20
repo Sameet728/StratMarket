@@ -766,8 +766,8 @@ export function AdminClient() {
               display: "inline-flex",
               alignItems: "center",
               gap: "8px",
-              background: "rgba(163, 230, 53, 0.12)",
-              borderColor: "rgba(163, 230, 53, 0.4)",
+              background: "rgba(255, 255, 255, 0.05)",
+              borderColor: "rgba(255, 255, 255, 0.18)",
               color: "var(--lime)",
               fontWeight: 700,
             }}
@@ -794,8 +794,8 @@ export function AdminClient() {
             marginBottom: "20px",
             padding: "12px 16px",
             borderRadius: "10px",
-            border: "1px solid rgba(163, 230, 53, 0.4)",
-            background: "rgba(163, 230, 53, 0.08)",
+            border: "1px solid rgba(255, 255, 255, 0.18)",
+            background: "rgba(255, 255, 255, 0.04)",
             color: "#d9f99d",
             display: "flex",
             justifyContent: "space-between",
@@ -838,7 +838,7 @@ export function AdminClient() {
               type="button"
               className="pill g"
               onClick={openCreate}
-              style={{ background: "rgba(163, 230, 53, 0.15)", borderColor: "rgba(163, 230, 53, 0.5)", color: "var(--lime)", fontWeight: 700, touchAction: "manipulation" }}
+              style={{ background: "rgba(255, 255, 255, 0.07)", borderColor: "rgba(255, 255, 255, 0.22)", color: "var(--lime)", fontWeight: 700, touchAction: "manipulation" }}
             >
               + Add New Strategy (Paste Pine Code)
             </button>
@@ -867,7 +867,7 @@ export function AdminClient() {
                     </span>
                     <b>{s.id}: {s.name}</b>
                     {s.pineScriptCode && (
-                      <span style={{ fontSize: "10px", background: "rgba(163,230,53,0.12)", border: "1px solid rgba(163,230,53,0.35)", borderRadius: "4px", padding: "1px 6px", color: "var(--lime)" }}>
+                      <span style={{ fontSize: "10px", background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.16)", borderRadius: "4px", padding: "1px 6px", color: "var(--lime)" }}>
                         Pine Code Uploaded ✓
                       </span>
                     )}
@@ -1061,9 +1061,9 @@ export function AdminClient() {
                       style={{
                         padding: "8px 10px",
                         borderRadius: "6px",
-                        border: form.visibilityStatus === "PUBLIC" ? "1px solid #a3e635" : "1px solid var(--line)",
-                        background: form.visibilityStatus === "PUBLIC" ? "rgba(163, 230, 53, 0.16)" : "var(--bg)",
-                        color: form.visibilityStatus === "PUBLIC" ? "#a3e635" : "#888",
+                        border: form.visibilityStatus === "PUBLIC" ? "1px solid #e4e4e7" : "1px solid var(--line)",
+                        background: form.visibilityStatus === "PUBLIC" ? "rgba(255, 255, 255, 0.07)" : "var(--bg)",
+                        color: form.visibilityStatus === "PUBLIC" ? "#e4e4e7" : "#888",
                         fontWeight: 700,
                         fontSize: "12px",
                         cursor: "pointer",
@@ -1100,9 +1100,9 @@ export function AdminClient() {
                   <label
                     style={{
                       fontSize: "11px",
-                      color: "var(--lime, #a3e635)",
+                      color: "var(--lime, #e4e4e7)",
                       cursor: "pointer",
-                      border: "1px solid rgba(163, 230, 53, 0.35)",
+                      border: "1px solid rgba(255, 255, 255, 0.16)",
                       padding: "3px 10px",
                       borderRadius: "99px",
                     }}
@@ -1136,10 +1136,10 @@ export function AdminClient() {
                       borderRadius: "6px",
                       fontSize: "12px",
                       border: pinePreview.parseValid
-                        ? "1px solid rgba(163, 230, 53, 0.35)"
+                        ? "1px solid rgba(255, 255, 255, 0.16)"
                         : "1px solid rgba(239, 68, 68, 0.5)",
                       background: pinePreview.parseValid
-                        ? "rgba(163, 230, 53, 0.08)"
+                        ? "rgba(255, 255, 255, 0.04)"
                         : "rgba(239, 68, 68, 0.1)",
                       color: pinePreview.parseValid ? "#d9f99d" : "#fca5a5",
                     }}
@@ -1314,7 +1314,7 @@ export function AdminClient() {
                     className="pill g"
                     onClick={handleSave}
                     disabled={saving}
-                    style={{ background: "rgba(163, 230, 53, 0.16)", borderColor: "rgba(163, 230, 53, 0.55)", color: "var(--lime)", fontWeight: 700, touchAction: "manipulation" }}
+                    style={{ background: "rgba(255, 255, 255, 0.07)", borderColor: "rgba(255, 255, 255, 0.22)", color: "var(--lime)", fontWeight: 700, touchAction: "manipulation" }}
                   >
                     {saving ? "Saving..." : modalMode === "create" ? "Save Strategy" : "Save Changes"}
                   </button>

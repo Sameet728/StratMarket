@@ -2,8 +2,19 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Quant Research Process — StratMarket by Elvaris Capital (elvariscapital.in)",
-  description: "Learn how Elvaris Capital generates, backtests, refines, and validates systematic trading strategies.",
+  title: "Quantitative Trading Research & Backtest Methodology",
+  description:
+    "How Elvaris Capital researches, backtests, walk-forward validates, and stress-tests free systematic trading strategies and XAUUSD signals for educational and research purposes.",
+  keywords: [
+    "quantitative trading research",
+    "free strategy backtesting",
+    "out-of-sample testing trading",
+    "walk-forward optimization",
+    "algorithmic trading research lab",
+  ],
+  alternates: {
+    canonical: "https://stratmarket.elvariscapital.in/research",
+  },
 };
 
 export default function ResearchPage() {

@@ -65,7 +65,7 @@ export default function LiveVpsSignalRelaysDoc() {
             fontSize: "11px",
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            color: "#a3e635",
+            color: "#e4e4e7",
             fontWeight: 700,
             display: "inline-block",
             marginBottom: "8px",
@@ -92,7 +92,7 @@ export default function LiveVpsSignalRelaysDoc() {
           <p style={{ margin: "0 0 14px" }}>
             When an entry or exit condition triggers on a confirmed bar close, the signal traverses our multi-tiered delivery pipeline:
           </p>
-          <div style={{ background: "#09090b", border: "1px solid #27272a", borderRadius: "10px", padding: "18px", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", color: "#a3e635", lineHeight: 1.6, overflowX: "auto" }}>
+          <div style={{ background: "#09090b", border: "1px solid #27272a", borderRadius: "10px", padding: "18px", fontFamily: "var(--font-mono, monospace)", fontSize: "13px", color: "#e4e4e7", lineHeight: 1.6, overflowX: "auto" }}>
             [VPS Runner] → (Confirmed M15 Bar) → [HMAC Ingestion: 8ms]<br />
             &nbsp;&nbsp;↳ [Vela Realtime Canvas: In-Place Mutation (0ms)]<br />
             &nbsp;&nbsp;↳ [Chrome Desktop Notification: 32ms]<br />

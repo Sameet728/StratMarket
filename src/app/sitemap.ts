@@ -4,7 +4,7 @@ import { BLOG_POSTS } from "@/lib/blog/posts";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://stratmarket.elvariscapital.in";
-  const now = new Date("2026-11-11T00:00:00.000Z");
+  const now = new Date();
 
   // Static core routes
   const staticRoutes: MetadataRoute.Sitemap = [

@@ -1,41 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { StratMarketLogo } from "@/components/StratMarketLogo";
 import { MarketCandle } from "@/lib/market-data";
-import { toast } from "@/components/ui/Toast";
-import {
-  getBrowserAlertPreference,
-  setBrowserAlertPreference,
-  requestBrowserNotificationPermission,
-} from "@/lib/notifications/browser-notifications";
-
-// ── Strategy Color Palette ──────────────────────────────────────────────────
-interface StrategyStyle {
-  name: string;
-  shortName: string;
-  tpFill: string;
-  tpBorder: string;
-  slFill: string;
-  slBorder: string;
-  entryLine: string;
-  tpText: string;
-  slText: string;
-  entryText: string;
-  dot: string;
-}
-
-const COLOR_SLOTS: Array<Omit<StrategyStyle, "name" | "shortName">> = [
-  { tpFill: "rgba(14, 165, 233, 0.16)", tpBorder: "#0ea5e9", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(14, 165, 233, 0.75)", tpText: "#38bdf8", slText: "#ef4444", entryText: "#7dd3fc", dot: "#0ea5e9" },
-  { tpFill: "rgba(251, 146, 60, 0.16)", tpBorder: "#fb923c", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(251, 146, 60, 0.75)", tpText: "#fdba74", slText: "#ef4444", entryText: "#fed7aa", dot: "#fb923c" },
-  { tpFill: "rgba(163, 230, 53, 0.14)", tpBorder: "#a3e635", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(163, 230, 53, 0.75)", tpText: "#a3e635", slText: "#ef4444", entryText: "#bef264", dot: "#a3e635" },
-  { tpFill: "rgba(192, 132, 252, 0.16)", tpBorder: "#c084fc", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(192, 132, 252, 0.75)", tpText: "#d8b4fe", slText: "#ef4444", entryText: "#e9d5ff", dot: "#c084fc" },
-  { tpFill: "rgba(45, 212, 191, 0.16)", tpBorder: "#2dd4bf", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(45, 212, 191, 0.75)", tpText: "#5eead4", slText: "#ef4444", entryText: "#99f6e4", dot: "#2dd4bf" },
-  { tpFill: "rgba(244, 114, 182, 0.16)", tpBorder: "#f472b6", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(244, 114, 182, 0.75)", tpText: "#f9a8d4", slText: "#ef4444", entryText: "#fbcfe8", dot: "#f472b6" },
-  { tpFill: "rgba(250, 204, 21, 0.16)", tpBorder: "#facc15", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(250, 204, 21, 0.75)", tpText: "#fde047", slText: "#ef4444", entryText: "#fef08a", dot: "#facc15" },
-  { tpFill: "rgba(96, 165, 250, 0.16)", tpBorder: "#60a5fa", slFill: "rgba(239, 68, 68, 0.18)", slBorder: "#ef4444", entryLine: "rgba(96, 165, 250, 0.75)", tpText: "#93c5fd", slText: "#ef4444", entryText: "#bfdbfe", dot: "#60a5fa" },
-];
+import "./all-strategies.css";
 
 const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
   { id: "SM-01", name: "Quantile Median Channel 1:2" },
@@ -47,14 +16,36 @@ const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
   { id: "SM-07", name: "High-Frequency Bull & Macro 8-Engine" },
 ];
 
-function buildPaletteMap(list: Array<{ id: string; name: string }>): Record<string, StrategyStyle> {
-  const map: Record<string, StrategyStyle> = {};
-  list.forEach((s, idx) => {
-    const slot = COLOR_SLOTS[idx % COLOR_SLOTS.length];
-    map[s.id] = { ...slot, name: s.name, shortName: s.id };
-  });
-  return map;
+type LineStyleValue = "solid" | "dashed";
+interface ZoneStyleSet {
+  tp: { fillColor: string; lineColor: string; lineWidth: number; lineStyle: LineStyleValue };
+  sl: { fillColor: string; lineColor: string; lineWidth: number; lineStyle: LineStyleValue };
+  entry: { lineColor: string; lineStyle: LineStyleValue; lineWidth: number };
 }
+
+// Minimal institutional palette — restrained emerald/rose zones + hairline monochrome entry
+const ZONE_STYLES: Record<"normal" | "active" | "spotlight" | "dimmed", ZoneStyleSet> = {
+  normal: {
+    tp: { fillColor: "rgba(52, 211, 153, 0.055)", lineColor: "rgba(52, 211, 153, 0.30)", lineWidth: 1, lineStyle: "solid" },
+    sl: { fillColor: "rgba(244, 63, 94, 0.045)", lineColor: "rgba(244, 63, 94, 0.24)", lineWidth: 1, lineStyle: "solid" },
+    entry: { lineColor: "rgba(255, 255, 255, 0.22)", lineStyle: "dashed", lineWidth: 1 },
+  },
+  active: {
+    tp: { fillColor: "rgba(52, 211, 153, 0.11)", lineColor: "rgba(52, 211, 153, 0.65)", lineWidth: 1.5, lineStyle: "dashed" },
+    sl: { fillColor: "rgba(244, 63, 94, 0.09)", lineColor: "rgba(244, 63, 94, 0.55)", lineWidth: 1.5, lineStyle: "dashed" },
+    entry: { lineColor: "rgba(255, 255, 255, 0.68)", lineStyle: "dashed", lineWidth: 1.5 },
+  },
+  spotlight: {
+    tp: { fillColor: "rgba(52, 211, 153, 0.14)", lineColor: "rgba(52, 211, 153, 0.85)", lineWidth: 1.5, lineStyle: "solid" },
+    sl: { fillColor: "rgba(244, 63, 94, 0.12)", lineColor: "rgba(244, 63, 94, 0.75)", lineWidth: 1.5, lineStyle: "solid" },
+    entry: { lineColor: "rgba(255, 255, 255, 0.82)", lineStyle: "dashed", lineWidth: 1.5 },
+  },
+  dimmed: {
+    tp: { fillColor: "rgba(52, 211, 153, 0.012)", lineColor: "rgba(255, 255, 255, 0.06)", lineWidth: 1, lineStyle: "solid" },
+    sl: { fillColor: "rgba(244, 63, 94, 0.010)", lineColor: "rgba(255, 255, 255, 0.05)", lineWidth: 1, lineStyle: "solid" },
+    entry: { lineColor: "rgba(255, 255, 255, 0.06)", lineStyle: "dashed", lineWidth: 1 },
+  },
+};
 
 interface TradeBox {
   id: string;
@@ -65,6 +56,8 @@ interface TradeBox {
   tpPrice: number;
   slPrice: number;
   isWin?: boolean;
+  isOpen?: boolean;
+  unrealizedPnl?: number;
   strategyId: string;
 }
 
@@ -76,237 +69,287 @@ interface StrategyData {
   error: boolean;
 }
 
+interface DrawingMeta {
+  id: string;
+  strategyId: string;
+  kind: "tp" | "sl" | "entry" | "label";
+  isActive: boolean;
+}
+
+interface VelaDrawingStyle {
+  lineColor: string;
+  lineWidth: number;
+  lineStyle: LineStyleValue;
+  fillColor?: string;
+}
+
+interface VelaDrawingPatch {
+  visible?: boolean;
+  style?: VelaDrawingStyle;
+}
+
+interface VelaDrawingsApi {
+  add: (type: "box" | "trendline" | "text", options: Record<string, unknown>) => { id?: string } | null | undefined;
+  lock: (id: string, locked: boolean) => void;
+  update: (id: string, patch: VelaDrawingPatch) => void;
+  updateMany?: (patches: ReadonlyArray<{ id: string; patch: VelaDrawingPatch }>) => void;
+}
+
+interface VelaWorkspaceInstance {
+  chart?: {
+    drawings?: VelaDrawingsApi;
+    renderer?: { set: (key: string, value: unknown) => void };
+    orchestrator?: { applyBar?: (bar: MarketCandle) => void };
+  };
+  orchestrator?: { applyBar?: (bar: MarketCandle) => void };
+  setTimezone?: (tz: string) => void;
+  destroy: () => void;
+}
+
 interface Props {
   initialUser: { id: string; name: string; email: string };
   initialStrategies?: Array<{ id: string; name: string }>;
 }
 
-// ── Hover Tooltip (pure HTML overlay over Vela canvas) ───────────────────────
-interface TooltipState {
-  visible: boolean;
-  x: number;
-  y: number;
-  strategyId: string;
-  tradeType: string;
-  direction: string;
-  entry: number;
-  tp: number;
-  sl: number;
-  isWin?: boolean;
+function isLiveTrade(tb: TradeBox): boolean {
+  return tb.id === "tb-active" || Boolean(tb.isOpen);
 }
 
-export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
-  const strategyList = initialStrategies && initialStrategies.length > 0 ? initialStrategies : FALLBACK_STRATEGIES;
-  const STRATEGIES = strategyList.map((s) => s.id);
-  const STRATEGY_PALETTE = buildPaletteMap(strategyList);
+export function AllStrategiesChart({ initialStrategies }: Props) {
+  const strategyList = useMemo(
+    () => (initialStrategies && initialStrategies.length > 0 ? initialStrategies : FALLBACK_STRATEGIES),
+    [initialStrategies]
+  );
+  const strategyIds = useMemo(() => strategyList.map((s) => s.id), [strategyList]);
+  const strategyNameMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const s of strategyList) map[s.id] = s.name;
+    return map;
+  }, [strategyList]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const workspaceRef = useRef<any>(null);
+  const workspaceRef = useRef<VelaWorkspaceInstance | null>(null);
   const mountedRef = useRef(false);
-  const candlesRef = useRef<MarketCandle[]>([]);
-  const drawingIdsRef = useRef<string[]>([]);
-  const allTradeBoxesRef = useRef<Array<TradeBox & { drawingIds: string[] }>>([]);
-  const primaryStrategyIdRef = useRef<string>(STRATEGIES[0] || "SM-01");
+  const drawingsMetaRef = useRef<DrawingMeta[]>([]);
+  const primaryStrategyIdRef = useRef<string>(strategyIds[0] || "SM-01");
 
-  const [status, setStatus] = useState<"LIVE" | "HISTORICAL" | "CONNECTING" | "ERROR">("CONNECTING");
+  const [status, setStatus] = useState<"LIVE" | "CONNECTING" | "ERROR">("CONNECTING");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [strategyData, setStrategyData] = useState<Record<string, StrategyData>>({});
-  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set(STRATEGIES));
-  const [tooltip, setTooltip] = useState<TooltipState>({ visible: false, x: 0, y: 0, strategyId: "", tradeType: "", direction: "", entry: 0, tp: 0, sl: 0 });
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set(strategyIds));
+  const [hoveredStrategy, setHoveredStrategy] = useState<string | null>(null);
   const [livePrice, setLivePrice] = useState<number | null>(null);
-  const [browserAlerts, setBrowserAlerts] = useState(false);
-  const [isMobileScreen, setIsMobileScreen] = useState(false);
-  const [showLegend, setShowLegend] = useState(false);
+  const [railOpen, setRailOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(false);
 
+  // Sync mobile detection; default rail collapsed on small screens so chart fills viewport
   useEffect(() => {
-    setBrowserAlerts(getBrowserAlertPreference());
-    const handleResize = () => setIsMobileScreen(window.innerWidth < 768);
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const mq = window.matchMedia("(max-width: 820px)");
+    const update = () => {
+      setIsMobile(mq.matches);
+      if (mq.matches) setRailOpen(false);
+    };
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
 
-  const handleToggleBrowserAlerts = async () => {
-    if (!browserAlerts) {
-      const granted = await requestBrowserNotificationPermission();
-      if (granted) {
-        setBrowserAlerts(true);
-        toast.success("Browser Push Alerts Active", "Desktop notifications enabled for all strategies.");
-      }
-    } else {
-      setBrowserAlertPreference(false);
-      setBrowserAlerts(false);
-    }
-  };
+  // Fetch all strategy series in parallel
+  const fetchAllStrategies = useCallback(
+    async (signal?: AbortSignal) => {
+      const results = await Promise.allSettled(
+        strategyIds.map((id) =>
+          fetch(`/api/chart/${id}/series?count=2500&timeframe=15`, { signal }).then((r) => r.json())
+        )
+      );
 
-  // ── Fetch data for all public strategies in parallel ────────────────────────
-  const fetchAllStrategies = useCallback(async (signal?: AbortSignal) => {
-    const results = await Promise.allSettled(
-      STRATEGIES.map((id) =>
-        fetch(`/api/chart/${id}/series?count=2500&timeframe=15`, { signal }).then((r) => r.json())
-      )
-    );
+      const dataMap: Record<string, StrategyData> = {};
+      let masterCandles: MarketCandle[] = [];
 
-    const dataMap: Record<string, StrategyData> = {};
-    let masterCandles: MarketCandle[] = [];
-
-    results.forEach((result, idx) => {
-      const stratId = STRATEGIES[idx];
-      if (result.status === "fulfilled" && result.value.success) {
-        const d = result.value;
-        const boxes: TradeBox[] = (d.contract?.tradeBoxes || []).map((b: any) => ({
-          ...b,
-          strategyId: stratId,
-        }));
-        dataMap[stratId] = {
-          strategyId: stratId,
-          candles: d.candles || [],
-          tradeBoxes: boxes,
-          loaded: true,
-          error: false,
-        };
-        // Use longest candle series as master candles for the chart
-        if ((d.candles || []).length > masterCandles.length) {
-          masterCandles = d.candles || [];
-        }
-      } else {
-        dataMap[stratId] = {
-          strategyId: stratId,
-          candles: [],
-          tradeBoxes: [],
-          loaded: false,
-          error: true,
-        };
-      }
-    });
-
-    return { dataMap, masterCandles };
-  }, []);
-
-  // ── Draw all trade boxes for active strategies ────────────────────────────
-  const drawAllTradeBoxes = useCallback(
-    (ws: any, dataMap: Record<string, StrategyData>, filters: Set<string>) => {
-      if (!ws?.chart?.drawings) return;
-      const drawings = ws.chart.drawings;
-      drawingIdsRef.current = [];
-      allTradeBoxesRef.current = [];
-
-      for (const stratId of STRATEGIES) {
-        if (!filters.has(stratId)) continue;
-        const data = dataMap[stratId];
-        if (!data?.tradeBoxes?.length) continue;
-
-        const palette = STRATEGY_PALETTE[stratId];
-        const rawBoxes = data.tradeBoxes;
-
-        // Dedup by entryTime
-        const seen = new Set<number>();
-        const unique: TradeBox[] = [];
-        for (let i = rawBoxes.length - 1; i >= 0; i--) {
-          if (!seen.has(rawBoxes[i].entryTime)) {
-            seen.add(rawBoxes[i].entryTime);
-            unique.unshift(rawBoxes[i]);
+      results.forEach((result, idx) => {
+        const stratId = strategyIds[idx];
+        if (result.status === "fulfilled" && result.value.success) {
+          const d = result.value;
+          const boxes: TradeBox[] = ((d.contract?.tradeBoxes || []) as Array<Omit<TradeBox, "strategyId">>).map((b) => ({
+            ...b,
+            strategyId: stratId,
+          }));
+          dataMap[stratId] = {
+            strategyId: stratId,
+            candles: d.candles || [],
+            tradeBoxes: boxes,
+            loaded: true,
+            error: false,
+          };
+          if ((d.candles || []).length > masterCandles.length) {
+            masterCandles = d.candles || [];
           }
+        } else {
+          dataMap[stratId] = {
+            strategyId: stratId,
+            candles: [],
+            tradeBoxes: [],
+            loaded: false,
+            error: true,
+          };
         }
-        const boxes = unique.slice(-20); // last 20 per strategy
+      });
 
-        for (const tb of boxes) {
-          const dIds: string[] = [];
-          try {
-            const rMult = (Math.abs(tb.tpPrice - tb.entryPrice) / Math.abs(tb.slPrice - tb.entryPrice)).toFixed(2);
-            const isActive = tb.id === "tb-active";
+      return { dataMap, masterCandles };
+    },
+    [strategyIds]
+  );
 
-            // TP reward zone
-            const d1 = drawings.add("box", {
-              anchors: [
-                { time: tb.entryTime, price: tb.entryPrice },
-                { time: tb.exitTime, price: tb.tpPrice },
-              ],
-              style: { fillColor: palette.tpFill, lineColor: palette.tpBorder, lineWidth: 1.5, lineStyle: "solid" },
-            });
-            if (d1?.id) { drawingIdsRef.current.push(d1.id); dIds.push(d1.id); drawings.lock(d1.id, true); }
+  // Apply batched visibility & spotlight styling without tearing down drawings
+  const applyDrawingState = useCallback(
+    (filters: Set<string>, spotlightId: string | null, boxesVisible: boolean) => {
+      const drawings = workspaceRef.current?.chart?.drawings;
+      const meta = drawingsMetaRef.current;
+      if (!drawings || !meta.length) return;
 
-            // SL risk zone
-            const d2 = drawings.add("box", {
-              anchors: [
-                { time: tb.entryTime, price: tb.entryPrice },
-                { time: tb.exitTime, price: tb.slPrice },
-              ],
-              style: { fillColor: palette.slFill, lineColor: palette.slBorder, lineWidth: 1, lineStyle: "solid" },
-            });
-            if (d2?.id) { drawingIdsRef.current.push(d2.id); dIds.push(d2.id); drawings.lock(d2.id, true); }
+      const patches: Array<{ id: string; patch: VelaDrawingPatch }> = meta.map((m) => {
+        const inFilter = filters.has(m.strategyId);
+        const visible = boxesVisible && inFilter && (m.kind !== "label" || spotlightId === m.strategyId);
 
-            // Entry line
-            const d3 = drawings.add("trendline", {
-              anchors: [
-                { time: tb.entryTime, price: tb.entryPrice },
-                { time: tb.exitTime, price: tb.entryPrice },
-              ],
-              style: { lineColor: palette.entryLine, lineStyle: "dashed", lineWidth: 1.5 },
-            });
-            if (d3?.id) { drawingIdsRef.current.push(d3.id); dIds.push(d3.id); drawings.lock(d3.id, true); }
+        if (m.kind === "label") {
+          return { id: m.id, patch: { visible } };
+        }
 
-            // TP label
-            const tpLabel = isActive
-              ? `TP: $${tb.tpPrice.toFixed(2)} [${palette.shortName}]`
-              : tb.isWin
-              ? `TP: $${tb.tpPrice.toFixed(2)} ✓ (+${rMult}R) [${palette.shortName}]`
-              : `TP: $${tb.tpPrice.toFixed(2)} [${palette.shortName}]`;
+        let styleGroup = ZONE_STYLES.normal;
+        if (spotlightId) {
+          styleGroup = m.strategyId === spotlightId ? ZONE_STYLES.spotlight : ZONE_STYLES.dimmed;
+        } else if (m.isActive) {
+          styleGroup = ZONE_STYLES.active;
+        }
 
-            const dTP = drawings.add("text", {
-              anchors: [{ time: tb.entryTime, price: tb.tpPrice }],
-              text: { value: tpLabel, color: palette.tpText, size: "small", hAlign: "left", vAlign: tb.type === "LONG" ? "bottom" : "top", bold: true },
-            });
-            if (dTP?.id) { drawingIdsRef.current.push(dTP.id); dIds.push(dTP.id); drawings.lock(dTP.id, true); }
+        return {
+          id: m.id,
+          patch: {
+            visible,
+            style: styleGroup[m.kind],
+          },
+        };
+      });
 
-            // Entry label
-            const entryLabel = isActive
-              ? `${tb.type === "SHORT" ? "▼ SHORT" : "▲ LONG"} $${tb.entryPrice.toFixed(2)} · ${palette.shortName} LIVE`
-              : `${tb.type === "SHORT" ? "▼" : "▲"} $${tb.entryPrice.toFixed(2)} [${palette.shortName}]`;
+      if (typeof drawings.updateMany === "function") {
+        try {
+          drawings.updateMany(patches);
+          return;
+        } catch {
+          // fall back to individual updates
+        }
+      }
 
-            const dEntry = drawings.add("text", {
-              anchors: [{ time: tb.entryTime, price: tb.entryPrice }],
-              text: { value: entryLabel, color: palette.entryText, size: "small", hAlign: "left", vAlign: "center", bold: true },
-            });
-            if (dEntry?.id) { drawingIdsRef.current.push(dEntry.id); dIds.push(dEntry.id); drawings.lock(dEntry.id, true); }
-
-            // SL label
-            const slLabel = isActive
-              ? `SL: $${tb.slPrice.toFixed(2)} [${palette.shortName}]`
-              : !tb.isWin
-              ? `SL: $${tb.slPrice.toFixed(2)} ✕ (-1R) [${palette.shortName}]`
-              : `SL: $${tb.slPrice.toFixed(2)} [${palette.shortName}]`;
-
-            const dSL = drawings.add("text", {
-              anchors: [{ time: tb.entryTime, price: tb.slPrice }],
-              text: { value: slLabel, color: palette.slText, size: "small", hAlign: "left", vAlign: tb.type === "LONG" ? "top" : "bottom", bold: true },
-            });
-            if (dSL?.id) { drawingIdsRef.current.push(dSL.id); dIds.push(dSL.id); drawings.lock(dSL.id, true); }
-
-            allTradeBoxesRef.current.push({ ...tb, drawingIds: dIds });
-          } catch (_) {}
+      for (const item of patches) {
+        try {
+          drawings.update(item.id, item.patch);
+        } catch {
+          // ignore stale drawing id
         }
       }
     },
     []
   );
 
-  // ── Clear all drawings ────────────────────────────────────────────────────
-  const clearAllDrawings = useCallback((ws: any) => {
-    if (!ws?.chart?.drawings) return;
-    for (const id of drawingIdsRef.current) {
-      try { ws.chart.drawings.remove(id); } catch (_) {}
-    }
-    drawingIdsRef.current = [];
-    allTradeBoxesRef.current = [];
-  }, []);
+  // Draw all trade boxes once with clean, non-colliding minimal geometry
+  const mountTradeBoxes = useCallback(
+    (ws: VelaWorkspaceInstance, dataMap: Record<string, StrategyData>) => {
+      if (!ws?.chart?.drawings) return;
+      const drawings = ws.chart.drawings;
+      drawingsMetaRef.current = [];
 
-  // ── Mount Vela + load all data ────────────────────────────────────────────
+      for (const stratId of strategyIds) {
+        const data = dataMap[stratId];
+        if (!data?.tradeBoxes?.length) continue;
+
+        // Deduplicate by entryTime (keep latest occurrence)
+        const seen = new Set<number>();
+        const unique: TradeBox[] = [];
+        for (let i = data.tradeBoxes.length - 1; i >= 0; i--) {
+          if (!seen.has(data.tradeBoxes[i].entryTime)) {
+            seen.add(data.tradeBoxes[i].entryTime);
+            unique.unshift(data.tradeBoxes[i]);
+          }
+        }
+        const boxes = unique.slice(-18);
+
+        for (const tb of boxes) {
+          const active = isLiveTrade(tb);
+          const group = active ? ZONE_STYLES.active : ZONE_STYLES.normal;
+
+          try {
+            // TP reward zone
+            const dTP = drawings.add("box", {
+              anchors: [
+                { time: tb.entryTime, price: tb.entryPrice },
+                { time: tb.exitTime, price: tb.tpPrice },
+              ],
+              style: group.tp,
+            });
+            if (dTP?.id) {
+              drawingsMetaRef.current.push({ id: dTP.id, strategyId: stratId, kind: "tp", isActive: active });
+              drawings.lock(dTP.id, true);
+            }
+
+            // SL risk zone
+            const dSL = drawings.add("box", {
+              anchors: [
+                { time: tb.entryTime, price: tb.entryPrice },
+                { time: tb.exitTime, price: tb.slPrice },
+              ],
+              style: group.sl,
+            });
+            if (dSL?.id) {
+              drawingsMetaRef.current.push({ id: dSL.id, strategyId: stratId, kind: "sl", isActive: active });
+              drawings.lock(dSL.id, true);
+            }
+
+            // Hairline Entry reference line
+            const dEntry = drawings.add("trendline", {
+              anchors: [
+                { time: tb.entryTime, price: tb.entryPrice },
+                { time: tb.exitTime, price: tb.entryPrice },
+              ],
+              style: group.entry,
+            });
+            if (dEntry?.id) {
+              drawingsMetaRef.current.push({ id: dEntry.id, strategyId: stratId, kind: "entry", isActive: active });
+              drawings.lock(dEntry.id, true);
+            }
+
+            // Subtle strategy ID tag — hidden by default to avoid text clutter; revealed only when spotlighting
+            const dLabel = drawings.add("text", {
+              anchors: [{ time: tb.entryTime, price: tb.entryPrice }],
+              visible: false,
+              text: {
+                value: active ? `${stratId} · LIVE` : stratId,
+                color: "#e4e4e7",
+                size: "small",
+                hAlign: "left",
+                vAlign: "center",
+                bold: true,
+              },
+            });
+            if (dLabel?.id) {
+              drawingsMetaRef.current.push({ id: dLabel.id, strategyId: stratId, kind: "label", isActive: active });
+              drawings.lock(dLabel.id, true);
+            }
+          } catch {
+            // ignore unsupported drawing options
+          }
+        }
+      }
+    },
+    [strategyIds]
+  );
+
+  // Mount Vela workspace once
   useEffect(() => {
     if (mountedRef.current) return;
     let disposed = false;
+    let obs: MutationObserver | null = null;
     const ctrl = new AbortController();
 
     async function init() {
@@ -316,12 +359,14 @@ export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
         if (disposed) return;
 
         setStrategyData(dataMap);
-        candlesRef.current = masterCandles;
+        if (masterCandles.length > 0) {
+          setLivePrice(masterCandles[masterCandles.length - 1].close);
+        }
 
         const { VelaWorkspace } = await import("@luxalgo/vela/workspace");
         if (disposed || !containerRef.current) return;
 
-        const isMobile = window.innerWidth < 768;
+        const mobileNow = window.innerWidth <= 820;
 
         const ws = new VelaWorkspace(containerRef.current, {
           layout: false,
@@ -330,32 +375,37 @@ export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
           timeframe: "15",
           live: false,
           volume: false,
-          drawingToolbar: !isMobile,
+          drawingToolbar: !mobileNow,
           indicatorPicker: false,
           cells: {
             c1: { symbol: "XAUUSD", timeframe: "15", data: masterCandles },
           },
         });
 
-        workspaceRef.current = ws;
+        const wsInstance = ws as unknown as VelaWorkspaceInstance;
+        workspaceRef.current = wsInstance;
         mountedRef.current = true;
 
-        try { ws.setTimezone("Asia/Kolkata"); } catch (_) {}
-        try { ws.chart?.renderer?.set("attribution", false); } catch (_) {}
+        try { wsInstance.setTimezone?.("Asia/Kolkata"); } catch { /* ignore */ }
+        try { wsInstance.chart?.renderer?.set("attribution", false); } catch { /* ignore */ }
 
-        // Remove Vela watermark
-        containerRef.current?.querySelectorAll('a.vela-attribution, .vela-attribution, a[href*="velacharts"]')
-          .forEach((el) => el.remove());
+        const purgeAttribution = () => {
+          containerRef.current
+            ?.querySelectorAll('a.vela-attribution, .vela-attribution, [class*="vela-attr"], a[href*="velacharts"]')
+            .forEach((el) => el.remove());
+        };
+        purgeAttribution();
+        obs = new MutationObserver(purgeAttribution);
+        obs.observe(containerRef.current, { childList: true, subtree: true });
 
-        // Draw all trade boxes
-        drawAllTradeBoxes(ws, dataMap, new Set(STRATEGIES));
-
+        mountTradeBoxes(wsInstance, dataMap);
+        applyDrawingState(new Set(strategyIds), null, true);
         setStatus("LIVE");
         setLoading(false);
         setError(null);
-      } catch (err: any) {
-        if (disposed || err.name === "AbortError") return;
-        setError(err.message || "Failed to load chart");
+      } catch (err: unknown) {
+        if (disposed || (err instanceof Error && err.name === "AbortError")) return;
+        setError(err instanceof Error ? err.message : "Failed to load chart");
         setStatus("ERROR");
         setLoading(false);
       }
@@ -365,580 +415,232 @@ export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
     return () => {
       disposed = true;
       ctrl.abort();
+      obs?.disconnect();
       mountedRef.current = false;
       if (workspaceRef.current) {
-        try { workspaceRef.current.destroy(); } catch (_) {}
+        try { workspaceRef.current.destroy(); } catch { /* ignore */ }
         workspaceRef.current = null;
       }
     };
-  }, [fetchAllStrategies, drawAllTradeBoxes]);
+  }, [fetchAllStrategies, mountTradeBoxes, applyDrawingState, strategyIds]);
 
-  // ── Live price polling ────────────────────────────────────────────────────
+  // Keep drawing visibility & spotlighting in sync instantaneously
+  useEffect(() => {
+    applyDrawingState(activeFilters, hoveredStrategy, showBoxes);
+  }, [activeFilters, hoveredStrategy, showBoxes, applyDrawingState]);
+
+  // Live price polling
   useEffect(() => {
     const iv = setInterval(async () => {
       try {
-        const r = await fetch(`/api/chart/${primaryStrategyIdRef.current}/series?count=2&timeframe=15`, { cache: "no-store" });
+        const r = await fetch(`/api/chart/${primaryStrategyIdRef.current}/series?count=2&timeframe=15`, {
+          cache: "no-store",
+        });
         if (!r.ok) return;
         const d = await r.json();
         if (d.candles?.length > 0) {
           const last = d.candles[d.candles.length - 1];
           setLivePrice(last.close);
-
-          if (workspaceRef.current) {
-            const ws = workspaceRef.current;
-            const orch = ws.chart?.orchestrator || ws.orchestrator;
-            if (orch?.applyBar) {
-              try { orch.applyBar(last); } catch (_) {}
-            }
+          const orch = workspaceRef.current?.chart?.orchestrator || workspaceRef.current?.orchestrator;
+          if (orch?.applyBar) {
+            try { orch.applyBar(last); } catch { /* ignore */ }
           }
         }
-      } catch (_) {}
+      } catch {
+        // transient poll error
+      }
     }, 2000);
     return () => clearInterval(iv);
   }, []);
 
-  // ── Toggle filter per strategy ────────────────────────────────────────────
-  const toggleStrategy = useCallback(
-    (stratId: string) => {
-      setActiveFilters((prev) => {
-        const next = new Set(prev);
-        if (next.has(stratId)) {
-          next.delete(stratId);
-        } else {
-          next.add(stratId);
-        }
-
-        // Redraw with new filters
-        if (workspaceRef.current) {
-          clearAllDrawings(workspaceRef.current);
-          drawAllTradeBoxes(workspaceRef.current, strategyData, next);
-        }
-        return next;
-      });
-    },
-    [strategyData, clearAllDrawings, drawAllTradeBoxes]
-  );
-
-  // ── Toggle all boxes visibility ───────────────────────────────────────────
-  const toggleBoxes = () => {
-    const next = !showBoxes;
-    setShowBoxes(next);
-    if (workspaceRef.current?.chart?.drawings) {
-      for (const id of drawingIdsRef.current) {
-        try { workspaceRef.current.chart.drawings.update(id, { visible: next }); } catch (_) {}
-      }
+  // Derived metrics & live trades list (shown cleanly in Inspector Rail instead of crashing on canvas)
+  const allVisible = activeFilters.size === strategyIds.length;
+  const liveTrades = useMemo(() => {
+    const out: TradeBox[] = [];
+    for (const id of strategyIds) {
+      const boxes = strategyData[id]?.tradeBoxes || [];
+      const open = boxes.find(isLiveTrade);
+      if (open) out.push(open);
     }
-  };
+    return out;
+  }, [strategyIds, strategyData]);
 
-  const totalTrades = Object.values(strategyData).reduce(
-    (s, d) => s + (d.tradeBoxes?.length || 0),
-    0
+  const liveStrategySet = useMemo(() => new Set(liveTrades.map((t) => t.strategyId)), [liveTrades]);
+
+  const totalVisibleTrades = useMemo(
+    () =>
+      strategyIds.reduce(
+        (sum, id) => sum + (activeFilters.has(id) ? strategyData[id]?.tradeBoxes?.length || 0 : 0),
+        0
+      ),
+    [strategyIds, activeFilters, strategyData]
   );
+
+  const toggleStrategy = useCallback((stratId: string, isolate = false) => {
+    setActiveFilters((prev) => {
+      if (isolate) {
+        return prev.size === 1 && prev.has(stratId) ? new Set(strategyIds) : new Set([stratId]);
+      }
+      const next = new Set(prev);
+      if (next.has(stratId)) next.delete(stratId);
+      else next.add(stratId);
+      return next;
+    });
+  }, [strategyIds]);
+
+  const showAll = useCallback(() => setActiveFilters(new Set(strategyIds)), [strategyIds]);
+  const clearAll = useCallback(() => setActiveFilters(new Set()), []);
 
   return (
-    <div className="chart-layout-root">
-      {/* ── TOP TOOLBAR ─────────────────────────────────────────────────── */}
-      {isMobileScreen ? (
-        <>
-          {/* Mobile Compact Top Bar */}
-          <div
-            style={{
-              height: 46,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              padding: "0 10px",
-              background: "#09090b",
-              borderBottom: "1px solid #18181b",
-              gap: 8,
-            }}
-          >
-            {/* Left: Back + Logo + Title */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-              <Link href="/dashboard" className="chart-back-btn" aria-label="Dashboard" style={{ width: 28, height: 28 }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </Link>
-              <StratMarketLogo size={18} />
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#ffffff", letterSpacing: "-0.2px", whiteSpace: "nowrap" }}>
-                ALL <span style={{ color: "var(--lime)", fontSize: 11 }}>15m</span>
-              </div>
-            </div>
-
-            {/* Right: Price + Boxes + Legend Info Toggle */}
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-              {/* Live price */}
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  height: 28,
-                  padding: "0 8px",
-                  border: "1px solid rgba(163,230,53,0.3)",
-                  borderRadius: 6,
-                  background: "rgba(163,230,53,0.08)",
-                  fontSize: 11,
-                  fontWeight: 800,
-                  color: "#a3e635",
-                  fontFamily: "JetBrains Mono, monospace",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span
-                  style={{
-                    width: 5,
-                    height: 5,
-                    borderRadius: "50%",
-                    background: "#a3e635",
-                    animation: "pulse-dot 1.4s infinite",
-                  }}
-                />
-                {livePrice ? `$${livePrice.toFixed(2)}` : "XAUUSD"}
-              </div>
-
-              {/* Boxes button */}
-              <button
-                type="button"
-                onClick={toggleBoxes}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 4,
-                  height: 28,
-                  padding: "0 8px",
-                  border: `1px solid ${showBoxes ? "#a3e635" : "rgba(255,255,255,0.15)"}`,
-                  borderRadius: 6,
-                  background: showBoxes ? "rgba(163,230,53,0.12)" : "transparent",
-                  color: showBoxes ? "#a3e635" : "#71717a",
-                  fontSize: 11,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <line x1="3" y1="9" x2="21" y2="9" />
-                  <line x1="9" y1="21" x2="9" y2="9" />
-                </svg>
-                Boxes
-              </button>
-
-              {/* Info / Legend Toggle */}
-              <button
-                type="button"
-                onClick={() => setShowLegend((v) => !v)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 28,
-                  height: 28,
-                  border: `1px solid ${showLegend ? "#a3e635" : "rgba(255,255,255,0.15)"}`,
-                  borderRadius: 6,
-                  background: showLegend ? "rgba(163,230,53,0.18)" : "transparent",
-                  color: showLegend ? "#a3e635" : "#a1a1aa",
-                  cursor: "pointer",
-                }}
-                title="Toggle Strategy Details & Trade Counts"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="16" x2="12" y2="12" />
-                  <line x1="12" y1="8" x2="12.01" y2="8" />
-                </svg>
-              </button>
-            </div>
+    <div className="asc-root">
+      {/* ── Top Bar (Single Minimal 48px Row) ──────────────────────────────── */}
+      <header className="asc-topbar">
+        <div className="asc-topbar-left">
+          <Link href="/dashboard" className="asc-icon-link" aria-label="Back to Dashboard" title="Dashboard">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </Link>
+          <Link href="/market" className="asc-brand-wrap" title="StratMarket">
+            <StratMarketLogo size={20} />
+            <span className="asc-brand-name">StratMarket</span>
+          </Link>
+          <span className="asc-sep" aria-hidden="true" />
+          <div className="asc-instrument">
+            <span className="asc-symbol">XAUUSD</span>
+            <span className="asc-meta">15m · IST</span>
           </div>
+        </div>
 
-          {/* Mobile Scrollable Strategy Pills Row */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              padding: "6px 10px",
-              overflowX: "auto",
-              whiteSpace: "nowrap",
-              background: "#0a0a0c",
-              borderBottom: "1px solid #1f1f23",
-              scrollbarWidth: "none",
-              WebkitOverflowScrolling: "touch",
-            }}
-          >
-            {STRATEGIES.map((id) => {
-              const p = STRATEGY_PALETTE[id];
+        {/* Center: Clean Monochrome Segmented Filter Track */}
+        <div className="asc-topbar-center">
+          <div className="asc-filter-track" role="group" aria-label="Filter strategies">
+            <button
+              type="button"
+              className={`asc-filter-chip ${allVisible ? "is-active" : ""}`}
+              onClick={showAll}
+              title="Show all strategies"
+            >
+              All
+            </button>
+            {strategyIds.map((id) => {
               const active = activeFilters.has(id);
+              const isSpot = hoveredStrategy === id;
+              const hasLive = liveStrategySet.has(id);
               return (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => toggleStrategy(id)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 5,
-                    height: 28,
-                    padding: "0 8px",
-                    border: `1px solid ${active ? p.dot : "rgba(255,255,255,0.12)"}`,
-                    borderRadius: 6,
-                    background: active ? `${p.dot}22` : "transparent",
-                    color: active ? p.dot : "#71717a",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    flexShrink: 0,
-                  }}
+                  className={`asc-filter-chip ${active ? "is-active" : ""} ${isSpot ? "is-spot" : ""}`}
+                  onClick={(e) => toggleStrategy(id, e.shiftKey)}
+                  onMouseEnter={() => setHoveredStrategy(id)}
+                  onMouseLeave={() => setHoveredStrategy(null)}
+                  title={`${id} · ${strategyNameMap[id] || ""} (Click to toggle, Shift+click to isolate)`}
                 >
-                  <span
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      background: active ? p.dot : "#52525b",
-                      flexShrink: 0,
-                    }}
-                  />
+                  {hasLive && <span className="asc-chip-live-dot" aria-hidden="true" />}
                   {id}
                 </button>
               );
             })}
-
-            <div style={{ width: 1, height: 16, background: "#27272a", margin: "0 2px", flexShrink: 0 }} />
-
-            {STRATEGIES.map((id) => (
-              <Link
-                key={id}
-                href={`/chart/${id}`}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  height: 28,
-                  padding: "0 8px",
-                  border: `1px solid ${STRATEGY_PALETTE[id].dot}44`,
-                  borderRadius: 6,
-                  background: `${STRATEGY_PALETTE[id].dot}11`,
-                  color: STRATEGY_PALETTE[id].dot,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textDecoration: "none",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {id} →
-              </Link>
-            ))}
           </div>
-        </>
-      ) : (
-        /* Desktop Toolbar */
-        <div
-          className="chart-toolbar"
-          style={{ height: "auto", minHeight: 54, flexWrap: "wrap", gap: 6, padding: "0 12px" }}
+        </div>
+
+        {/* Right: Minimal Controls */}
+        <div className="asc-topbar-right">
+          <div className="asc-price-pill" title={`Feed status: ${status}`}>
+            <span
+              className={`asc-pulse-dot ${
+                status === "ERROR" ? "is-error" : status === "CONNECTING" ? "is-connecting" : ""
+              }`}
+            />
+            <span>{livePrice ? `$${livePrice.toFixed(2)}` : "—"}</span>
+          </div>
+
+          <button
+            type="button"
+            className={`asc-ctrl-btn ${showBoxes ? "is-active" : ""}`}
+            onClick={() => setShowBoxes((v) => !v)}
+            title={showBoxes ? "Hide trade zones" : "Show trade zones"}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+            </svg>
+            <span className="asc-ctrl-label">Zones</span>
+          </button>
+
+          <button
+            type="button"
+            className={`asc-ctrl-btn ${railOpen ? "is-active" : ""}`}
+            onClick={() => setRailOpen((v) => !v)}
+            title={railOpen ? "Hide strategies panel" : "Show strategies panel"}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="15" y1="3" x2="15" y2="21" />
+            </svg>
+            <span className="asc-ctrl-label">Panel</span>
+          </button>
+        </div>
+      </header>
+
+      {/* ── Mobile Filter Strip ────────────────────────────────────────────── */}
+      <div className="asc-mobile-strip">
+        <button
+          type="button"
+          className={`asc-filter-chip ${allVisible ? "is-active" : ""}`}
+          onClick={showAll}
         >
-          {/* Left — brand + back */}
-          <div className="chart-toolbar-left" style={{ gap: 8 }}>
-            <Link href="/dashboard" className="chart-back-btn" aria-label="Dashboard">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </Link>
-            <StratMarketLogo size={22} />
-            <div className="chart-brand" style={{ fontSize: 14 }}>STRATMARKET</div>
-            <div className="chart-divider" />
-
-            {/* Strategy badge */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: 8,
-                padding: "4px 10px",
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#ffffff",
-                whiteSpace: "nowrap",
-              }}
-            >
-              ALL STRATEGIES · XAUUSD 15m
-            </div>
-          </div>
-
-          {/* Center — per-strategy filter pills */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {STRATEGIES.map((id) => {
-              const p = STRATEGY_PALETTE[id];
-              const active = activeFilters.has(id);
-              return (
-                <button
-                  key={id}
-                  onClick={() => toggleStrategy(id)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    height: 32,
-                    padding: "0 10px",
-                    border: `1px solid ${active ? p.dot : "rgba(255,255,255,0.12)"}`,
-                    borderRadius: 8,
-                    background: active ? `${p.dot}22` : "transparent",
-                    color: active ? p.dot : "#52525b",
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    transition: "all 0.15s",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      background: active ? p.dot : "#52525b",
-                      flexShrink: 0,
-                    }}
-                  />
-                  {id}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Right — controls */}
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto", flexShrink: 0 }}>
-            {/* Position Boxes toggle */}
+          All
+        </button>
+        {strategyIds.map((id) => {
+          const active = activeFilters.has(id);
+          const hasLive = liveStrategySet.has(id);
+          return (
             <button
-              onClick={toggleBoxes}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                height: 32,
-                padding: "0 10px",
-                border: `1px solid ${showBoxes ? "#a3e635" : "rgba(255,255,255,0.15)"}`,
-                borderRadius: 8,
-                background: showBoxes ? "rgba(163,230,53,0.1)" : "transparent",
-                color: showBoxes ? "#a3e635" : "#71717a",
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: "pointer",
-                whiteSpace: "nowrap",
-              }}
+              key={id}
+              type="button"
+              className={`asc-filter-chip ${active ? "is-active" : ""}`}
+              onClick={() => toggleStrategy(id)}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <line x1="3" y1="9" x2="21" y2="9" />
-                <line x1="9" y1="21" x2="9" y2="9" />
-              </svg>
-              Boxes
+              {hasLive && <span className="asc-chip-live-dot" aria-hidden="true" />}
+              {id}
             </button>
+          );
+        })}
+      </div>
 
-            {/* Live price */}
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                height: 32,
-                padding: "0 10px",
-                border: "1px solid rgba(163,230,53,0.3)",
-                borderRadius: 8,
-                background: "rgba(163,230,53,0.08)",
-                fontSize: 12,
-                fontWeight: 800,
-                color: "#a3e635",
-                fontFamily: "JetBrains Mono, monospace",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <span
-                style={{
-                  width: 7,
-                  height: 7,
-                  borderRadius: "50%",
-                  background: "#a3e635",
-                  animation: "pulse-dot 1.4s infinite",
-                }}
-              />
-              {livePrice ? `$${livePrice.toFixed(2)}` : "XAUUSD"}
-            </div>
-
-            {/* Individual chart links */}
-            {STRATEGIES.map((id) => (
-              <Link
-                key={id}
-                href={`/chart/${id}`}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  height: 32,
-                  padding: "0 10px",
-                  border: `1px solid ${STRATEGY_PALETTE[id].dot}44`,
-                  borderRadius: 8,
-                  background: `${STRATEGY_PALETTE[id].dot}11`,
-                  color: STRATEGY_PALETTE[id].dot,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  textDecoration: "none",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {id} →
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── LEGEND BAR ─────────────────────────────────────────────────────── */}
-      {(!isMobileScreen || showLegend) && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: isMobileScreen ? 10 : 20,
-            padding: isMobileScreen ? "8px 12px" : "6px 16px",
-            background: "#0a0a0b",
-            borderBottom: "1px solid #1f1f23",
-            flexWrap: "wrap",
-            fontSize: isMobileScreen ? 10 : 11,
-          }}
-        >
-          {STRATEGIES.map((id) => {
-            const p = STRATEGY_PALETTE[id];
-            const d = strategyData[id];
-            const count = d?.tradeBoxes?.length || 0;
-            const active = activeFilters.has(id);
-            return (
-              <div
-                key={id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  opacity: active ? 1 : 0.35,
-                  color: "#a1a1aa",
-                }}
-              >
-                {/* Color swatch */}
-                <div style={{ display: "flex", gap: 2, alignItems: "center" }}>
-                  <div style={{ width: 16, height: 8, background: p.tpFill, border: `1px solid ${p.tpBorder}`, borderRadius: 2 }} />
-                  <div style={{ width: 16, height: 8, background: p.slFill, border: `1px solid ${p.slBorder}`, borderRadius: 2 }} />
-                </div>
-                <span style={{ fontWeight: 700, color: p.dot }}>{id}</span>
-                {!isMobileScreen && (
-                  <>
-                    <span style={{ color: "#52525b" }}>·</span>
-                    <span>{p.name}</span>
-                  </>
-                )}
-                <span
-                  style={{
-                    background: `${p.dot}22`,
-                    color: p.dot,
-                    border: `1px solid ${p.dot}44`,
-                    borderRadius: 4,
-                    padding: "1px 5px",
-                    fontWeight: 700,
-                    fontSize: 9,
-                  }}
-                >
-                  {count} trades
-                </span>
-              </div>
-            );
-          })}
-          {!isMobileScreen && (
-            <div style={{ marginLeft: "auto", fontSize: 10, color: "#52525b" }}>
-              XAUUSD · 15m · IST · Hover boxes for strategy info
+      {/* ── Main Body: Full-Height Canvas + Collapsible Inspector Rail ──────── */}
+      <div className="asc-body">
+        <div className="asc-stage">
+          {hoveredStrategy && !loading && (
+            <div className="asc-spotlight-banner" aria-live="polite">
+              <span className="asc-spotlight-id">{hoveredStrategy}</span>
+              <span className="asc-spotlight-name">{strategyNameMap[hoveredStrategy]}</span>
+              <span className="asc-spotlight-count">
+                {strategyData[hoveredStrategy]?.tradeBoxes?.length || 0} trades
+              </span>
             </div>
           )}
-        </div>
-      )}
 
-      {/* ── CHART BODY ─────────────────────────────────────────────────────── */}
-      <div className="chart-main-body">
-        <div className="chart-canvas-wrapper" style={{ position: "relative" }}>
-          {/* Loading spinner */}
           {loading && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 50,
-                background: "#000",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 16,
-              }}
-            >
-              <div className="chart-spinner" />
-              <div style={{ color: "#52525b", fontSize: 13 }}>
-                Loading all strategies chart…
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                {STRATEGIES.map((id) => (
-                  <div
-                    key={id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 5,
-                      fontSize: 11,
-                      color: STRATEGY_PALETTE[id].dot,
-                    }}
-                  >
-                    <span
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: "50%",
-                        background: STRATEGY_PALETTE[id].dot,
-                        animation: "pulse-dot 1.4s infinite",
-                      }}
-                    />
-                    {id}
-                  </div>
-                ))}
-              </div>
+            <div className="asc-overlay">
+              <div className="asc-spinner" />
+              <div className="asc-overlay-text">Loading combined XAUUSD 15m chart…</div>
             </div>
           )}
 
-          {/* Error state */}
           {error && !loading && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                zIndex: 50,
-                background: "#000",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 12,
-              }}
-            >
-              <div style={{ color: "#ef4444", fontSize: 14 }}>Chart load error: {error}</div>
+            <div className="asc-overlay">
+              <div className="asc-overlay-text" style={{ color: "#fb7185" }}>
+                Unable to load chart: {error}
+              </div>
               <button
-                onClick={() => { mountedRef.current = false; window.location.reload(); }}
-                style={{
-                  padding: "8px 20px",
-                  background: "#18181b",
-                  border: "1px solid #3f3f46",
-                  color: "#fff",
-                  borderRadius: 8,
-                  cursor: "pointer",
+                type="button"
+                className="asc-retry-btn"
+                onClick={() => {
+                  mountedRef.current = false;
+                  window.location.reload();
                 }}
               >
                 Retry
@@ -946,97 +648,180 @@ export function AllStrategiesChart({ initialUser, initialStrategies }: Props) {
             </div>
           )}
 
-          {/* Vela canvas */}
-          <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+          <div ref={containerRef} className="asc-canvas" />
+        </div>
 
-          {/* ── Hover Tooltip ─────────────────────────────────────────────── */}
-          {tooltip.visible && (
-            <div
-              style={{
-                position: "absolute",
-                left: tooltip.x + 14,
-                top: tooltip.y - 10,
-                zIndex: 200,
-                background: "rgba(9,9,11,0.97)",
-                border: `1px solid ${STRATEGY_PALETTE[tooltip.strategyId]?.dot || "#3f3f46"}`,
-                borderRadius: 10,
-                padding: "10px 14px",
-                pointerEvents: "none",
-                minWidth: 180,
-                boxShadow: `0 4px 24px -4px ${STRATEGY_PALETTE[tooltip.strategyId]?.dot || "#000"}44`,
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 7,
-                  marginBottom: 8,
-                  fontWeight: 800,
-                  fontSize: 12,
-                  color: STRATEGY_PALETTE[tooltip.strategyId]?.dot || "#fff",
-                }}
-              >
-                <span
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    background: STRATEGY_PALETTE[tooltip.strategyId]?.dot,
-                  }}
-                />
-                {STRATEGY_PALETTE[tooltip.strategyId]?.name || tooltip.strategyId}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 11 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-                  <span style={{ color: "#71717a" }}>Direction</span>
-                  <span style={{ color: "#fff", fontWeight: 700 }}>{tooltip.direction}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-                  <span style={{ color: "#71717a" }}>Entry</span>
-                  <span style={{ color: "#fff", fontWeight: 700 }}>${tooltip.entry.toFixed(2)}</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-                  <span style={{ color: "#71717a" }}>Take Profit</span>
-                  <span style={{ color: STRATEGY_PALETTE[tooltip.strategyId]?.tpText, fontWeight: 700 }}>
-                    ${tooltip.tp.toFixed(2)}
+        {/* Mobile drawer backdrop */}
+        {isMobile && railOpen && (
+          <div className="asc-backdrop" onClick={() => setRailOpen(false)} aria-hidden="true" />
+        )}
+
+        {/* Collapsible Minimal Right Inspector Rail */}
+        {railOpen && (
+          <aside className="asc-rail" aria-label="Strategies inspector">
+            <div className="asc-rail-section">
+              <div className="asc-summary-row">
+                <div className="asc-summary-stat">
+                  <span className="asc-summary-label">Visible</span>
+                  <span className="asc-summary-val">
+                    {activeFilters.size}/{strategyIds.length}
                   </span>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 16 }}>
-                  <span style={{ color: "#71717a" }}>Stop Loss</span>
-                  <span style={{ color: "#ef4444", fontWeight: 700 }}>${tooltip.sl.toFixed(2)}</span>
+                <div className="asc-summary-stat">
+                  <span className="asc-summary-label">Trades</span>
+                  <span className="asc-summary-val">{totalVisibleTrades}</span>
                 </div>
-                {tooltip.isWin !== undefined && (
-                  <div
-                    style={{
-                      marginTop: 4,
-                      padding: "3px 8px",
-                      borderRadius: 4,
-                      background: tooltip.isWin ? "rgba(163,230,53,0.1)" : "rgba(239,68,68,0.1)",
-                      color: tooltip.isWin ? "#a3e635" : "#ef4444",
-                      fontWeight: 700,
-                      fontSize: 10,
-                      textAlign: "center",
-                    }}
-                  >
-                    {tooltip.isWin ? "✓ TP HIT" : "✕ SL HIT"}
-                  </div>
-                )}
+                <div className="asc-summary-stat">
+                  <span className="asc-summary-label">Open</span>
+                  <span className={`asc-summary-val ${liveTrades.length > 0 ? "is-live" : ""}`}>
+                    {liveTrades.length}
+                  </span>
+                </div>
               </div>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* ── Hover detection overlay ─────────────────────────────────────── */}
-      {/* We use a transparent mouse-tracking div over the canvas to detect proximity to known trade box price areas */}
-      <style>{`
-        @keyframes pulse-dot {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.3; }
-        }
-      `}</style>
+            <div className="asc-rail-scroll">
+              {liveTrades.length > 0 && (
+                <div className="asc-rail-section">
+                  <div className="asc-rail-header">
+                    <span className="asc-rail-title">Open Positions</span>
+                  </div>
+                  <div className="asc-live-list">
+                    {liveTrades.map((lt) => (
+                      <div
+                        key={lt.strategyId}
+                        className="asc-live-card"
+                        onMouseEnter={() => setHoveredStrategy(lt.strategyId)}
+                        onMouseLeave={() => setHoveredStrategy(null)}
+                      >
+                        <div className="asc-live-card-top">
+                          <div className="asc-live-id-group">
+                            <span className={`asc-live-dir ${lt.type === "LONG" ? "is-long" : "is-short"}`}>
+                              {lt.type}
+                            </span>
+                            <span className="asc-live-id">{lt.strategyId}</span>
+                          </div>
+                          <Link
+                            href={`/chart/${lt.strategyId}`}
+                            className="asc-strat-open"
+                            title={`Open ${lt.strategyId} chart`}
+                            aria-label={`Open ${lt.strategyId} chart`}
+                          >
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M7 17L17 7M7 7h10v10" />
+                            </svg>
+                          </Link>
+                        </div>
+                        <div className="asc-live-grid">
+                          <div className="asc-live-cell">
+                            <span>Entry</span>
+                            <strong>{lt.entryPrice.toFixed(2)}</strong>
+                          </div>
+                          <div className="asc-live-cell">
+                            <span>TP</span>
+                            <strong className="is-tp">{lt.tpPrice.toFixed(2)}</strong>
+                          </div>
+                          <div className="asc-live-cell">
+                            <span>SL</span>
+                            <strong className="is-sl">{lt.slPrice.toFixed(2)}</strong>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="asc-rail-section" style={{ paddingBottom: 8 }}>
+                  <div className="asc-rail-header" style={{ marginBottom: 0 }}>
+                    <span className="asc-rail-title">Strategies</span>
+                    <div className="asc-rail-actions">
+                      <button type="button" className="asc-micro-btn" onClick={showAll}>
+                        All
+                      </button>
+                      <button type="button" className="asc-micro-btn" onClick={clearAll}>
+                        None
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="asc-strat-list">
+                  {strategyList.map((s) => {
+                    const active = activeFilters.has(s.id);
+                    const isSpot = hoveredStrategy === s.id;
+                    const hasLive = liveStrategySet.has(s.id);
+                    const count = strategyData[s.id]?.tradeBoxes?.length || 0;
+                    return (
+                      <div
+                        key={s.id}
+                        role="button"
+                        tabIndex={0}
+                        className={`asc-strat-row ${active ? "is-active" : "is-muted"} ${isSpot ? "is-spot" : ""} ${
+                          hasLive && active ? "is-live" : ""
+                        }`}
+                        onClick={(e) => toggleStrategy(s.id, e.shiftKey)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            toggleStrategy(s.id, e.shiftKey);
+                          }
+                        }}
+                        onMouseEnter={() => setHoveredStrategy(s.id)}
+                        onMouseLeave={() => setHoveredStrategy(null)}
+                      >
+                        <span className="asc-strat-indicator" aria-hidden="true" />
+                        <div className="asc-strat-info">
+                          <div className="asc-strat-top">
+                            <span className="asc-strat-id">{s.id}</span>
+                            {hasLive && <span className="asc-strat-live-tag">LIVE</span>}
+                          </div>
+                          <span className="asc-strat-name">{s.name}</span>
+                        </div>
+                        <div className="asc-strat-right">
+                          <span className="asc-strat-count">{count}</span>
+                          <Link
+                            href={`/chart/${s.id}`}
+                            className="asc-strat-open"
+                            onClick={(e) => e.stopPropagation()}
+                            title={`Open ${s.id} chart`}
+                            aria-label={`Open ${s.id} chart`}
+                          >
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M7 17L17 7M7 7h10v10" />
+                            </svg>
+                          </Link>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="asc-rail-footer">
+              <div className="asc-legend-inline">
+                <span className="asc-legend-key">
+                  <span className="asc-swatch is-tp" />
+                  Target
+                </span>
+                <span className="asc-legend-key">
+                  <span className="asc-swatch is-sl" />
+                  Stop
+                </span>
+                <span className="asc-legend-key">
+                  <span className="asc-swatch is-entry" />
+                  Entry
+                </span>
+              </div>
+              <div className="asc-rail-hint">
+                Hover a strategy to isolate its zones. Click to toggle, Shift+click to solo.
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
-

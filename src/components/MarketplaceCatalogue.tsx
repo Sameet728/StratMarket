@@ -4,31 +4,23 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StrategySeedItem, getStrategySortOrder } from "@/lib/db/seed-data";
-import { StrategyDetailModal } from "./StrategyDetailModal";
 
 interface Props {
   initialStrategies: StrategySeedItem[];
 }
 
-const INSTRUMENTS = ["All instruments", "XAUUSD"];
-const TIMEFRAMES = ["All timeframes", "M5", "M15"];
 const CATEGORIES = ["All categories", "Trend", "Mean reversion", "Breakout", "Momentum", "Volatility"];
 
 export function MarketplaceCatalogue({ initialStrategies }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [type, setType] = useState<"All" | "Python" | "Pine Script">("All");
-  const [instrument, setInstrument] = useState("All instruments");
-  const [timeframe, setTimeframe] = useState("All timeframes");
   const [category, setCategory] = useState("All categories");
-  const [sort, setSort] = useState<"order" | "name" | "upd" | "pf" | "dd" | "win" | "calmar">("order");
-  const [selectedStrategy, setSelectedStrategy] = useState<StrategySeedItem | null>(null);
+  const [sort, setSort] = useState<"order" | "win" | "pf" | "calmar" | "name">("order");
+
+  const hasFilters = query.trim() !== "" || category !== "All categories" || sort !== "order";
 
   const clearFilters = () => {
     setQuery("");
-    setType("All");
-    setInstrument("All instruments");
-    setTimeframe("All timeframes");
     setCategory("All categories");
     setSort("order");
   };
@@ -36,33 +28,20 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
   const filteredStrategies = useMemo(() => {
     return initialStrategies
       .filter((s) => {
-        // Implementation type
-        if (type === "Python" && s.implementationType !== "PYTHON") return false;
-        if (type === "Pine Script" && s.implementationType !== "PINE_SCRIPT") return false;
-
-        // Instrument
-        if (!instrument.startsWith("All") && s.instrument !== instrument) return false;
-
-        // Timeframe
-        if (!timeframe.startsWith("All") && s.timeframe !== timeframe) return false;
-
-        // Category
         if (!category.startsWith("All") && s.category !== category) return false;
-
-        // Search Query
         if (query.trim()) {
           const q = query.toLowerCase().trim();
-          const matches =
-            s.name.toLowerCase().includes(q) ||
-            s.id.toLowerCase().includes(q) ||
-            s.instrument.toLowerCase().includes(q);
-          if (!matches) return false;
+          if (
+            !s.name.toLowerCase().includes(q) &&
+            !s.id.toLowerCase().includes(q) &&
+            !s.instrument.toLowerCase().includes(q)
+          ) {
+            return false;
+          }
         }
-
         return true;
       })
       .sort((a, b) => {
-        if (sort === "order") return getStrategySortOrder(a) - getStrategySortOrder(b);
         if (sort === "name") return a.name.localeCompare(b.name);
         if (sort === "pf") return b.metrics.profitFactor - a.metrics.profitFactor;
         if (sort === "win") return b.metrics.winRate - a.metrics.winRate;
@@ -71,47 +50,21 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
           const calmarB = b.metrics.calmarRatio ?? (b.metrics.maxDrawdown > 0 ? b.metrics.netReturn / b.metrics.maxDrawdown : 0);
           return calmarB - calmarA;
         }
-        if (sort === "dd") return a.metrics.maxDrawdown - b.metrics.maxDrawdown;
-        if (sort === "upd") return b.metrics.netReturn - a.metrics.netReturn;
         return getStrategySortOrder(a) - getStrategySortOrder(b);
       });
-  }, [initialStrategies, query, type, instrument, timeframe, category, sort]);
+  }, [initialStrategies, query, category, sort]);
 
   return (
     <>
-      <div className="tools">
+      <div className="tools" style={{ marginBottom: "14px" }}>
         <input
           id="q"
           type="search"
-          placeholder="Search name, ID or instrument"
-          aria-label="Search"
+          placeholder="Search strategies..."
+          aria-label="Search strategies"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <select
-          id="inst"
-          aria-label="Instrument"
-          value={instrument}
-          onChange={(e) => setInstrument(e.target.value)}
-        >
-          {INSTRUMENTS.map((inst) => (
-            <option key={inst} value={inst}>
-              {inst}
-            </option>
-          ))}
-        </select>
-        <select
-          id="tf"
-          aria-label="Timeframe"
-          value={timeframe}
-          onChange={(e) => setTimeframe(e.target.value)}
-        >
-          {TIMEFRAMES.map((tf) => (
-            <option key={tf} value={tf}>
-              {tf}
-            </option>
-          ))}
-        </select>
         <select
           id="cat"
           aria-label="Category"
@@ -128,42 +81,32 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
           id="sort"
           aria-label="Sort"
           value={sort}
-          onChange={(e) => setSort(e.target.value as any)}
+          onChange={(e) => setSort(e.target.value as "order" | "win" | "pf" | "calmar" | "name")}
         >
-          <option value="order">Default Order (SM-01 to SM-07)</option>
-          <option value="win">Win rate (highest)</option>
-          <option value="pf">Profit factor (highest)</option>
-          <option value="calmar">Calmar ratio (highest)</option>
-          <option value="name">Alphabetical</option>
+          <option value="order">Default order</option>
+          <option value="win">Win rate</option>
+          <option value="pf">Profit factor</option>
+          <option value="calmar">Calmar ratio</option>
+          <option value="name">Name (A–Z)</option>
         </select>
       </div>
 
-      <div className="chips" id="chips">
-        {(["All", "Pine Script"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={`chip ${type === t ? "on" : ""} chip-pn`}
-            onClick={() => setType(t)}
-          >
-            {t === "All" ? `All strategies (${initialStrategies.length})` : `Pine Script v5 (${initialStrategies.length})`}
-          </button>
-        ))}
-      </div>
-
-      <div className="meta">
+      <div className="meta" style={{ marginBottom: "20px" }}>
         <span id="count">
-          {filteredStrategies.length} of {initialStrategies.length} strategies · institutional metrics
+          {filteredStrategies.length} {filteredStrategies.length === 1 ? "strategy" : "strategies"}
         </span>
-        <button type="button" className="chip" id="clear" onClick={clearFilters}>
-          Clear filters
-        </button>
+        {hasFilters && (
+          <button type="button" className="chip" id="clear" onClick={clearFilters}>
+            Reset
+          </button>
+        )}
       </div>
 
       <div className="grid" id="grid">
         {filteredStrategies.length > 0 ? (
           filteredStrategies.map((s) => {
             const isPython = s.implementationType === "PYTHON";
+            const calmar = s.metrics.calmarRatio ?? (s.metrics.maxDrawdown > 0 ? (s.metrics.netReturn / s.metrics.maxDrawdown).toFixed(1) : "—");
             return (
               <div
                 key={s.id}
@@ -174,75 +117,59 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
                   if (isPython) {
                     router.push(`/strategies/${s.slug}`);
                   } else {
-                    window.location.href = `/chart/${s.id}`;
+                    router.push(`/chart/${s.id}`);
                   }
                 }}
               >
-                <div className="card-top-accent" />
-                <div className="row" style={{ alignItems: "center" }}>
-                  <span className={`badge ${isPython ? "badge-python" : "badge-pine"}`}>
-                    <span className={isPython ? "badge-dot-py" : "badge-dot-pn"}></span>
-                    {isPython ? "Python MT5" : "Pine Script v5"}
-                  </span>
-                  <span style={{ fontFamily: "JetBrains Mono, monospace", fontSize: "12px", color: "var(--mut)", fontWeight: 600 }}>
+                <div className="row" style={{ alignItems: "center", marginBottom: "4px" }}>
+                  <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", color: "#f4f4f5", fontWeight: 600 }}>
                     {s.id}
                   </span>
-                </div>
-                <h3>{s.name}</h3>
-                <div className="row" style={{ fontSize: "12.5px" }}>
-                  <span>{s.instrument} · {s.timeframe} · {s.category}</span>
-                  <span style={{ color: "#ffffff", fontWeight: 600 }}>
-                    {isPython ? "MetaTrader 5" : "TradingView"}
+                  <span style={{ fontSize: "11.5px", color: "#71717a" }}>
+                    {s.instrument} · {s.timeframe} · {s.category}
                   </span>
                 </div>
-                <p>{s.description}</p>
+
+                <h3>{s.name}</h3>
+                <p style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                  {s.description}
+                </p>
+
                 <div className="mm">
                   <div>
-                    Win rate*<b style={{ color: "var(--lime, #a3e635)" }}>{s.metrics.winRate}%</b>
+                    Win rate<b style={{ color: "#ffffff" }}>{s.metrics.winRate}%</b>
                   </div>
                   <div>
-                    Profit factor*<b style={{ color: "#ffffff" }}>{s.metrics.profitFactor}</b>
+                    Profit factor<b style={{ color: "#ffffff" }}>{s.metrics.profitFactor}</b>
                   </div>
                   <div>
-                    Calmar ratio*<b style={{ color: "#ffffff" }}>{s.metrics.calmarRatio ?? (s.metrics.maxDrawdown > 0 ? (s.metrics.netReturn / s.metrics.maxDrawdown).toFixed(1) : "—")}</b>
+                    Calmar<b style={{ color: "#ffffff" }}>{calmar}</b>
                   </div>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", paddingTop: "12px", gap: "8px", flexWrap: "wrap" }}>
+
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto", paddingTop: "14px", gap: "8px" }}>
                   {!isPython ? (
-                    <a
-                      href={`/chart/${s.id}`}
-                      className="card-chart-link"
-                      title={`Open ${s.name} on LuxAlgo Vela live chart`}
-                    >
-                      View Live Chart ↗
-                    </a>
+                    <Link href={`/chart/${s.id}`} className="card-chart-link">
+                      Live chart
+                    </Link>
                   ) : (
-                    <span className="note-tag-py">Institutional MT5</span>
+                    <span style={{ fontSize: "11.5px", color: "#71717a" }}>MT5 Model</span>
                   )}
                   <Link
                     href={`/strategies/${s.slug}`}
                     className="note"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "5px", color: "var(--tx)", fontWeight: 600, fontSize: "12px" }}
+                    style={{ color: "#a1a1aa", fontWeight: 500, fontSize: "12px", textDecoration: "none" }}
                   >
-                    View Report ↗
+                    Report →
                   </Link>
                 </div>
               </div>
             );
           })
         ) : (
-          <div className="empty">
-            No strategies match your criteria. Clear a filter to view more strategies.
-          </div>
+          <div className="empty">No strategies match those filters.</div>
         )}
       </div>
-
-      {selectedStrategy && (
-        <StrategyDetailModal
-          strategy={selectedStrategy}
-          onClose={() => setSelectedStrategy(null)}
-        />
-      )}
     </>
   );
 }

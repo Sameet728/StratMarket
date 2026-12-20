@@ -40,11 +40,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
-    title: `${strategy.name} (${strategy.id}) Performance Report — StratMarket by Elvaris Capital (elvariscapital.in)`,
-    description: `${strategy.description} Researched by Elvaris Capital (https://elvariscapital.in). Audited institutional metrics: Net Return +${strategy.metrics.netReturn}%, Max Drawdown ${strategy.metrics.maxDrawdown}%, Profit Factor ${strategy.metrics.profitFactor}, Sharpe Ratio ${strategy.metrics.sharpeRatio}.`,
+    title: `${strategy.name} (${strategy.id}) — Free Strategy Research & Backtest`,
+    description: `${strategy.description} Free quantitative research report by Elvaris Capital. Backtested metrics: Net Return +${strategy.metrics.netReturn}%, Max Drawdown ${strategy.metrics.maxDrawdown}%, Win Rate ${strategy.metrics.winRate}%, Profit Factor ${strategy.metrics.profitFactor}, Sharpe Ratio ${strategy.metrics.sharpeRatio}. For research and educational purposes.`,
+    alternates: {
+      canonical: `https://stratmarket.elvariscapital.in/strategies/${strategy.slug}`,
+    },
     openGraph: {
-      title: `${strategy.name} (${strategy.id}) — StratMarket by Elvaris Capital`,
-      description: `${strategy.description} Audited institutional metrics by Elvaris Capital (elvariscapital.in).`,
+      title: `${strategy.name} (${strategy.id}) — Free Strategy Research | StratMarket`,
+      description: `${strategy.description} Free quantitative metrics & live chart overlays by Elvaris Capital.`,
+      url: `https://stratmarket.elvariscapital.in/strategies/${strategy.slug}`,
     },
   };
 }

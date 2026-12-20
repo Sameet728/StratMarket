@@ -52,12 +52,12 @@ export function ThreeWaysSection() {
               <path
                 d="M0,50 C30,40 40,20 70,30 S120,50 150,20 S190,10 200,8"
                 fill="none"
-                stroke="var(--lime, #a3e635)"
+                stroke="var(--lime, #e4e4e7)"
                 strokeWidth="2.2"
                 pathLength="1"
                 strokeDasharray="1"
                 strokeDashoffset="1"
-                style={{ filter: "drop-shadow(0 0 4px rgba(163, 230, 53, 0.4))" }}
+                style={{ filter: "drop-shadow(0 0 4px rgba(255, 255, 255, 0.18))" }}
               >
                 <animate
                   attributeName="stroke-dashoffset"
@@ -86,7 +86,7 @@ export function ThreeWaysSection() {
             <div id="al" style={{ minHeight: "68px" }}>
               {currentAlerts.map((a, i) => (
                 <div key={i} className="alert" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#a3e635", boxShadow: "0 0 6px #a3e635", flexShrink: 0 }} />
+                  <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#e4e4e7", boxShadow: "0 0 6px #e4e4e7", flexShrink: 0 }} />
                   <span>{a}</span>
                 </div>
               ))}

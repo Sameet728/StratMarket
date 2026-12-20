@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/admin/"],
+        disallow: ["/api/", "/admin/", "/dashboard", "/profile", "/signin", "/forgot-password"],
       },
       {
         userAgent: [
@@ -37,7 +37,7 @@ export default function robots(): MetadataRoute.Robots {
           "/llms.txt",
           "/llms-full.txt",
         ],
-        disallow: ["/api/", "/admin/"],
+        disallow: ["/api/", "/admin/", "/dashboard", "/profile", "/signin", "/forgot-password"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

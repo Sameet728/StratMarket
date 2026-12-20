@@ -566,8 +566,8 @@ export function DashboardClient() {
                 borderRadius: 20,
                 fontSize: 12,
                 fontWeight: 700,
-                background: "rgba(163, 230, 53, 0.06)",
-                border: "1px solid rgba(163, 230, 53, 0.3)",
+                background: "rgba(255, 255, 255, 0.03)",
+                border: "1px solid rgba(255, 255, 255, 0.14)",
                 color: "#ffffff",
                 maxWidth: "100%",
                 flexWrap: "wrap",
@@ -578,8 +578,8 @@ export function DashboardClient() {
                   width: 7,
                   height: 7,
                   borderRadius: "50%",
-                  background: "#a3e635",
-                  boxShadow: "0 0 8px #a3e635",
+                  background: "#e4e4e7",
+                  boxShadow: "0 0 8px #e4e4e7",
                 }}
               />
               Live Quant Signals Active · VPS Connected
@@ -592,7 +592,7 @@ export function DashboardClient() {
           </h1>
           <p className="note" style={{ fontSize: 13, marginTop: 4 }}>
             Logged in as <b>{user?.name}</b> ({user?.email}) ·{" "}
-            <span style={{ color: "#a3e635" }}>Institutional Execution Feed</span>
+            <span style={{ color: "#e4e4e7" }}>Institutional Execution Feed</span>
           </p>
         </div>
 
@@ -637,7 +637,7 @@ export function DashboardClient() {
             background: "rgba(255,255,255,0.02)",
           }}
         >
-          <div style={{ fontSize: 26, fontWeight: 800, color: "var(--lime, #a3e635)", fontFamily: "'JetBrains Mono', monospace" }}>
+          <div style={{ fontSize: 26, fontWeight: 800, color: "var(--lime, #e4e4e7)", fontFamily: "'JetBrains Mono', monospace" }}>
             {activeAlertsCount} / {strategies.length}
           </div>
           <div style={{ fontSize: 12, color: "var(--mut)", marginTop: 2 }}>Signal Alerts Enabled</div>
@@ -836,9 +836,9 @@ export function DashboardClient() {
                 fontWeight: 700,
                 padding: "2px 8px",
                 borderRadius: 10,
-                background: browserAlertsEnabled ? "rgba(163, 230, 53, 0.15)" : "rgba(255, 255, 255, 0.06)",
-                color: browserAlertsEnabled ? "#a3e635" : "#a1a1aa",
-                border: `1px solid ${browserAlertsEnabled ? "rgba(163, 230, 53, 0.3)" : "rgba(255, 255, 255, 0.1)"}`,
+                background: browserAlertsEnabled ? "rgba(255, 255, 255, 0.07)" : "rgba(255, 255, 255, 0.06)",
+                color: browserAlertsEnabled ? "#e4e4e7" : "#a1a1aa",
+                border: `1px solid ${browserAlertsEnabled ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.1)"}`,
               }}
             >
               {browserAlertsEnabled ? "PUSH ACTIVE" : "PUSH OFF"}
@@ -1129,7 +1129,7 @@ function StrategyDashboardCard({
         >
           <div>
             <div style={{ fontSize: 11, color: "var(--mut)" }}>Win Rate</div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--lime, #a3e635)", fontFamily: "'JetBrains Mono', monospace" }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--lime, #e4e4e7)", fontFamily: "'JetBrains Mono', monospace" }}>
               {strategy.winRate}%
             </div>
           </div>

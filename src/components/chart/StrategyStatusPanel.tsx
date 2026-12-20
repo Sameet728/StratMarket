@@ -184,7 +184,7 @@ export function StrategyStatusPanel({ contract, onClose, isOpen, candleCount, st
                   <span
                     className="value"
                     style={{
-                      color: m.color === "#4ade80" ? "var(--lime, #a3e635)" : m.color || "#ffffff",
+                      color: m.color === "#4ade80" ? "var(--lime, #e4e4e7)" : m.color || "#ffffff",
                     }}
                   >
                     {m.value}
@@ -292,9 +292,9 @@ export function StrategyStatusPanel({ contract, onClose, isOpen, candleCount, st
                   padding: "3px 8px",
                   borderRadius: 5,
                   border: "1px solid",
-                  borderColor: tabMode === "TRADES" ? "rgba(163, 230, 53, 0.4)" : "#27272a",
-                  background: tabMode === "TRADES" ? "rgba(163, 230, 53, 0.12)" : "transparent",
-                  color: tabMode === "TRADES" ? "#a3e635" : "#71717a",
+                  borderColor: tabMode === "TRADES" ? "rgba(255, 255, 255, 0.18)" : "#27272a",
+                  background: tabMode === "TRADES" ? "rgba(255, 255, 255, 0.05)" : "transparent",
+                  color: tabMode === "TRADES" ? "#e4e4e7" : "#71717a",
                   cursor: "pointer",
                 }}
               >

@@ -2,8 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "How It Works — StratMarket by Elvaris Capital (elvariscapital.in)",
-  description: "Step-by-step walkthrough of finding, evaluating, trialing, and connecting trading strategies on StratMarket.",
+  title: "How to Use Free Trading Strategies & Live Signals",
+  description:
+    "Step-by-step guide to exploring free quantitative trading strategies, reading backtest research reports, viewing live XAUUSD charts, and receiving real-time research signal alerts.",
+  alternates: {
+    canonical: "https://stratmarket.elvariscapital.in/how",
+  },
 };
 
 export default function HowPage() {
@@ -18,7 +22,7 @@ export default function HowPage() {
                 fontFamily: "var(--font-mono, monospace)",
                 color: "#e4e4e7",
                 background: "rgba(255, 255, 255, 0.06)",
-                border: "1px solid rgba(163, 230, 53, 0.25)",
+                border: "1px solid rgba(255, 255, 255, 0.11)",
                 padding: "3px 9px",
                 borderRadius: "999px",
                 display: "inline-flex",
@@ -26,7 +30,7 @@ export default function HowPage() {
                 gap: "5px",
               }}
             >
-              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#a3e635", boxShadow: "0 0 6px #a3e635", display: "inline-block" }} />
+              <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#e4e4e7", boxShadow: "0 0 6px #e4e4e7", display: "inline-block" }} />
               By Elvaris Capital · <a href="https://elvariscapital.in" target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>elvariscapital.in ↗</a>
             </span>
           </div>

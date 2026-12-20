@@ -300,7 +300,7 @@ export function AnalyticsClient() {
   if (loading && isAuthenticated === null) {
     return (
       <div className="wrap admin-wrap" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        <div style={{ width: "42px", height: "42px", borderRadius: "50%", border: "2px solid rgba(163, 230, 53, 0.2)", borderTopColor: "var(--lime)", animation: "spin 0.8s linear infinite", marginBottom: "20px" }} />
+        <div style={{ width: "42px", height: "42px", borderRadius: "50%", border: "2px solid rgba(255, 255, 255, 0.09)", borderTopColor: "var(--lime)", animation: "spin 0.8s linear infinite", marginBottom: "20px" }} />
         <h2 style={{ fontSize: "20px", fontWeight: 700, letterSpacing: "-0.02em" }}>Authenticating Administrative Terminal...</h2>
         <p className="note" style={{ marginTop: "8px" }}>Verifying administrator credentials.</p>
         <style jsx>{`
@@ -324,12 +324,12 @@ export function AnalyticsClient() {
             border: "1px solid rgba(255, 255, 255, 0.12)",
             borderRadius: "18px",
             padding: "36px 32px",
-            boxShadow: "0 24px 64px rgba(0, 0, 0, 0.8), 0 0 40px rgba(163, 230, 53, 0.05)",
+            boxShadow: "0 24px 64px rgba(0, 0, 0, 0.8), 0 0 40px rgba(255, 255, 255, 0.02)",
             textAlign: "center",
           }}
         >
           {/* Lock Header */}
-          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "56px", height: "56px", borderRadius: "14px", background: "rgba(163, 230, 53, 0.1)", border: "1px solid rgba(163, 230, 53, 0.3)", marginBottom: "20px", color: "var(--lime)" }}>
+          <div style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: "56px", height: "56px", borderRadius: "14px", background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.14)", marginBottom: "20px", color: "var(--lime)" }}>
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
@@ -433,7 +433,7 @@ export function AnalyticsClient() {
                 fontSize: "14px",
                 border: "none",
                 cursor: "pointer",
-                boxShadow: "0 4px 18px rgba(163, 230, 53, 0.25)",
+                boxShadow: "0 4px 18px rgba(255, 255, 255, 0.11)",
                 touchAction: "manipulation",
               }}
             >
@@ -482,8 +482,8 @@ export function AnalyticsClient() {
               alignItems: "center",
               gap: "6px",
               padding: "3px 10px",
-              background: "rgba(163, 230, 53, 0.12)",
-              border: "1px solid rgba(163, 230, 53, 0.35)",
+              background: "rgba(255, 255, 255, 0.05)",
+              border: "1px solid rgba(255, 255, 255, 0.16)",
               borderRadius: "999px",
               color: "var(--lime)",
               fontSize: "11px",
@@ -502,8 +502,8 @@ export function AnalyticsClient() {
             type="button"
             onClick={() => setAutoRefresh(!autoRefresh)}
             style={{
-              background: autoRefresh ? "rgba(163, 230, 53, 0.12)" : "rgba(255, 255, 255, 0.05)",
-              border: `1px solid ${autoRefresh ? "rgba(163, 230, 53, 0.35)" : "var(--line)"}`,
+              background: autoRefresh ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.05)",
+              border: `1px solid ${autoRefresh ? "rgba(255, 255, 255, 0.16)" : "var(--line)"}`,
               color: autoRefresh ? "var(--lime)" : "var(--mut)",
               padding: "6px 12px",
               borderRadius: "999px",
@@ -591,7 +591,7 @@ export function AnalyticsClient() {
         }}
       >
         {/* Active Now */}
-        <div style={{ background: "rgba(163, 230, 53, 0.04)", border: "1px solid rgba(163, 230, 53, 0.3)", borderRadius: "14px", padding: "18px" }}>
+        <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.14)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--lime)", letterSpacing: "0.02em" }}>ACTIVE ONLINE NOW</span>
             <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--lime)", boxShadow: "0 0 12px var(--lime)" }} />
@@ -876,9 +876,9 @@ export function AnalyticsClient() {
                     borderRadius: "999px",
                     fontSize: "12px",
                     fontWeight: 600,
-                    background: feedFilter === filter ? "rgba(163, 230, 53, 0.15)" : "rgba(255, 255, 255, 0.04)",
+                    background: feedFilter === filter ? "rgba(255, 255, 255, 0.07)" : "rgba(255, 255, 255, 0.04)",
                     color: feedFilter === filter ? "var(--lime)" : "var(--mut)",
-                    border: `1px solid ${feedFilter === filter ? "rgba(163, 230, 53, 0.35)" : "var(--line)"}`,
+                    border: `1px solid ${feedFilter === filter ? "rgba(255, 255, 255, 0.16)" : "var(--line)"}`,
                     cursor: "pointer",
                     touchAction: "manipulation",
                   }}
@@ -936,7 +936,7 @@ export function AnalyticsClient() {
                 const getBadgeStyle = (color: string) => {
                   switch (color) {
                     case "lime":
-                      return { bg: "rgba(163, 230, 53, 0.12)", border: "rgba(163, 230, 53, 0.35)", color: "var(--lime)" };
+                      return { bg: "rgba(255, 255, 255, 0.05)", border: "rgba(255, 255, 255, 0.16)", color: "var(--lime)" };
                     case "rose":
                       return { bg: "rgba(244, 63, 94, 0.12)", border: "rgba(244, 63, 94, 0.35)", color: "#f43f5e" };
                     case "cyan":
@@ -1091,9 +1091,9 @@ export function AnalyticsClient() {
                           borderRadius: "4px",
                           fontSize: "11px",
                           fontWeight: 700,
-                          background: user.accountStatus === "ACTIVE" ? "rgba(163, 230, 53, 0.12)" : "rgba(239, 68, 68, 0.12)",
+                          background: user.accountStatus === "ACTIVE" ? "rgba(255, 255, 255, 0.05)" : "rgba(239, 68, 68, 0.12)",
                           color: user.accountStatus === "ACTIVE" ? "var(--lime)" : "#ef4444",
-                          border: `1px solid ${user.accountStatus === "ACTIVE" ? "rgba(163, 230, 53, 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
+                          border: `1px solid ${user.accountStatus === "ACTIVE" ? "rgba(255, 255, 255, 0.14)" : "rgba(239, 68, 68, 0.3)"}`,
                         }}
                       >
                         {user.accountStatus}
@@ -1241,9 +1241,9 @@ export function AnalyticsClient() {
                               borderRadius: "4px",
                               fontSize: "11px",
                               fontWeight: 700,
-                              background: "rgba(163, 230, 53, 0.1)",
+                              background: "rgba(255, 255, 255, 0.05)",
                               color: "var(--lime)",
-                              border: "1px solid rgba(163, 230, 53, 0.25)",
+                              border: "1px solid rgba(255, 255, 255, 0.11)",
                             }}
                           >
                             {sid}
@@ -1288,9 +1288,9 @@ export function AnalyticsClient() {
                           borderRadius: "4px",
                           fontSize: "11px",
                           fontWeight: 700,
-                          background: ar.enabled ? "rgba(163, 230, 53, 0.12)" : "rgba(255, 255, 255, 0.05)",
+                          background: ar.enabled ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.05)",
                           color: ar.enabled ? "var(--lime)" : "var(--mut)",
-                          border: `1px solid ${ar.enabled ? "rgba(163, 230, 53, 0.3)" : "var(--line)"}`,
+                          border: `1px solid ${ar.enabled ? "rgba(255, 255, 255, 0.14)" : "var(--line)"}`,
                         }}
                       >
                         {ar.enabled ? "ACTIVE" : "PAUSED"}
@@ -1404,9 +1404,9 @@ export function AnalyticsClient() {
                           borderRadius: "4px",
                           fontSize: "11px",
                           fontWeight: 700,
-                          background: sig.direction === "LONG" ? "rgba(163, 230, 53, 0.12)" : "rgba(244, 63, 94, 0.12)",
+                          background: sig.direction === "LONG" ? "rgba(255, 255, 255, 0.05)" : "rgba(244, 63, 94, 0.12)",
                           color: sig.direction === "LONG" ? "var(--lime)" : "#f43f5e",
-                          border: `1px solid ${sig.direction === "LONG" ? "rgba(163, 230, 53, 0.3)" : "rgba(244, 63, 94, 0.3)"}`,
+                          border: `1px solid ${sig.direction === "LONG" ? "rgba(255, 255, 255, 0.14)" : "rgba(244, 63, 94, 0.3)"}`,
                         }}
                       >
                         {sig.direction} {sig.signalType}
@@ -1486,9 +1486,9 @@ export function AnalyticsClient() {
                           borderRadius: "4px",
                           fontSize: "11px",
                           fontWeight: 700,
-                          background: del.deliveryStatus === "SENT" ? "rgba(163, 230, 53, 0.12)" : "rgba(239, 68, 68, 0.12)",
+                          background: del.deliveryStatus === "SENT" ? "rgba(255, 255, 255, 0.05)" : "rgba(239, 68, 68, 0.12)",
                           color: del.deliveryStatus === "SENT" ? "var(--lime)" : "#ef4444",
-                          border: `1px solid ${del.deliveryStatus === "SENT" ? "rgba(163, 230, 53, 0.3)" : "rgba(239, 68, 68, 0.3)"}`,
+                          border: `1px solid ${del.deliveryStatus === "SENT" ? "rgba(255, 255, 255, 0.14)" : "rgba(239, 68, 68, 0.3)"}`,
                         }}
                       >
                         {del.deliveryStatus}

@@ -31,25 +31,30 @@ export const metadata: Metadata = {
     title: "StratMarket",
   },
   title: {
-    default: "StratMarket by Elvaris Capital — Quantitative Trading Strategy Marketplace",
-    template: "%s | StratMarket by Elvaris Capital (elvariscapital.in)",
+    default: "StratMarket — Free Trading Strategies, Live XAUUSD Signals & Quant Research",
+    template: "%s | StratMarket by Elvaris Capital",
   },
   description:
-    "StratMarket is an institutional algorithmic trading strategy marketplace by Elvaris Capital (https://elvariscapital.in). Discover, backtest, and stream verified quantitative Pine Script and Python MT5 strategies with real-time signals and sovereign risk controls.",
+    "Access 100% free algorithmic trading strategies, free live XAUUSD gold signals, audited Pine Script v5 backtest reports, and interactive charts for quantitative research and educational purposes. Built by Elvaris Capital.",
   keywords: [
+    "free trading strategies",
+    "free trading signals",
+    "free gold signals",
+    "free XAUUSD signals",
+    "free Pine Script strategies",
+    "quantitative trading research",
+    "free algorithmic trading backtests",
+    "trading research platform",
+    "free forex signals research",
+    "systematic trading models",
+    "walk-forward optimization",
     "StratMarket",
     "Elvaris Capital",
     "elvariscapital.in",
-    "quantitative trading",
-    "algorithmic trading marketplace",
-    "Pine Script trading strategies",
-    "Python MT5 trading bot",
-    "institutional quant research",
-    "XAUUSD algorithmic trading",
-    "low drawdown trading strategies",
-    "real-time trade signals",
-    "systematic trading models",
   ],
+  alternates: {
+    canonical: "https://stratmarket.elvariscapital.in",
+  },
   authors: [{ name: "Elvaris Capital", url: "https://elvariscapital.in" }],
   creator: "Elvaris Capital",
   publisher: "Elvaris Capital (https://elvariscapital.in)",
@@ -69,15 +74,24 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://stratmarket.elvariscapital.in",
     siteName: "StratMarket by Elvaris Capital",
-    title: "StratMarket by Elvaris Capital — Quantitative Trading Strategy Marketplace",
+    title: "StratMarket — Free Trading Strategies, Live XAUUSD Signals & Quant Research",
     description:
-      "A product by Elvaris Capital (parent org: elvariscapital.in). Access institutional algorithmic strategies, tick-level research reports, live interactive charts, and automated broker execution.",
+      "100% free quantitative trading strategies, real-time XAUUSD signals, live interactive charts, and audited backtest reports for research and education.",
+    images: [
+      {
+        url: "/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "StratMarket by Elvaris Capital — Free Quantitative Trading Strategies & Signals",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "StratMarket by Elvaris Capital",
+    title: "StratMarket — Free Trading Strategies & Live Signals Research",
     description:
-      "Institutional quantitative trading strategy marketplace by Elvaris Capital (https://elvariscapital.in).",
+      "Free Pine Script strategies, audited backtest reports, live XAUUSD charts, and real-time signals for quantitative research.",
+    images: ["/icon-512.png"],
     creator: "@ElvarisCapital",
   },
   icons: {
@@ -101,24 +115,28 @@ const jsonLdData = {
       "@id": "https://elvariscapital.in/#organization",
       name: "Elvaris Capital",
       url: "https://elvariscapital.in",
+      email: "elvariscapital@gmail.com",
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "elvariscapital@gmail.com",
+      },
       logo: "https://stratmarket.elvariscapital.in/logo.png",
       sameAs: ["https://elvariscapital.in"],
       description:
         "Elvaris Capital is an institutional quantitative research and financial technology firm developing proprietary systematic trading algorithms, risk governance frameworks, and automated execution engines.",
     },
     {
-      "@type": "FinancialProduct",
+      "@type": "SoftwareApplication",
       "@id": "https://stratmarket.elvariscapital.in/#product",
       name: "StratMarket",
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Web",
+      isAccessibleForFree: true,
       url: "https://stratmarket.elvariscapital.in",
       description:
-        "StratMarket is an institutional algorithmic trading strategy marketplace developed and operated by Elvaris Capital.",
-      brand: {
-        "@type": "Brand",
-        name: "Elvaris Capital",
-        url: "https://elvariscapital.in",
-      },
-      parentOrganization: {
+        "Free quantitative trading strategy marketplace and signal research platform by Elvaris Capital offering XAUUSD Pine Script strategies, audited backtest reports, and live charts for educational and research purposes.",
+      publisher: {
         "@id": "https://elvariscapital.in/#organization",
       },
       offers: {
@@ -135,6 +153,11 @@ const jsonLdData = {
       name: "StratMarket by Elvaris Capital",
       publisher: {
         "@id": "https://elvariscapital.in/#organization",
+      },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: "https://stratmarket.elvariscapital.in/market?q={search_term_string}",
+        "query-input": "required name=search_term_string",
       },
     },
   ],
@@ -162,12 +185,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sansFont.variable} ${monoFont.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdData) }}

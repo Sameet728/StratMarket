@@ -88,9 +88,9 @@ export default function BlogIndexPage() {
 
           {/* Hero Header */}
           <div style={{ marginBottom: 44 }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "5px 12px", borderRadius: 999, background: "rgba(163, 230, 53, 0.08)", border: "1px solid rgba(163, 230, 53, 0.25)", marginBottom: 14 }}>
-              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#a3e635", boxShadow: "0 0 8px #a3e635" }} />
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#a3e635", textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "var(--font-mono, monospace)" }}>
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "5px 12px", borderRadius: 999, background: "rgba(255, 255, 255, 0.04)", border: "1px solid rgba(255, 255, 255, 0.11)", marginBottom: 14 }}>
+              <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#e4e4e7", boxShadow: "0 0 8px #e4e4e7" }} />
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#e4e4e7", textTransform: "uppercase", letterSpacing: "0.06em", fontFamily: "var(--font-mono, monospace)" }}>
                 Quantitative Research &amp; Engineering Desk
               </span>
             </div>
@@ -113,7 +113,7 @@ export default function BlogIndexPage() {
             <div
               style={{
                 background: "linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%)",
-                border: "1px solid rgba(163, 230, 53, 0.3)",
+                border: "1px solid rgba(255, 255, 255, 0.14)",
                 borderRadius: 16,
                 padding: "28px",
                 marginBottom: 48,
@@ -121,7 +121,7 @@ export default function BlogIndexPage() {
                 overflow: "hidden",
               }}
             >
-              <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 6, background: "#a3e635", color: "#000000", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 14 }}>
+              <div style={{ display: "inline-block", padding: "3px 10px", borderRadius: 6, background: "#e4e4e7", color: "#000000", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 14 }}>
                 Featured Deep Dive
               </div>
 
@@ -137,7 +137,7 @@ export default function BlogIndexPage() {
 
               {/* Key Takeaways Highlight */}
               <div style={{ background: "rgba(0, 0, 0, 0.4)", borderRadius: 10, padding: "14px 18px", border: "1px solid rgba(255, 255, 255, 0.08)", marginBottom: 20 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#a3e635", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: "#e4e4e7", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
                   Key Architectural Insights:
                 </div>
                 <ul style={{ margin: 0, paddingLeft: 18, color: "#d4d4d8", fontSize: 13, lineHeight: 1.6 }}>
@@ -155,7 +155,7 @@ export default function BlogIndexPage() {
                   <span>•</span>
                   <span>{new Date(posts[0].publishDate).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: "short", day: "numeric", year: "numeric" })}</span>
                   <span>•</span>
-                  <span style={{ color: "#a3e635" }}>{posts[0].category}</span>
+                  <span style={{ color: "#e4e4e7" }}>{posts[0].category}</span>
                 </div>
 
                 <Link
@@ -199,7 +199,7 @@ export default function BlogIndexPage() {
               >
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#a3e635", background: "rgba(163, 230, 53, 0.08)", border: "1px solid rgba(163, 230, 53, 0.2)", padding: "3px 8px", borderRadius: 4 }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#e4e4e7", background: "rgba(255, 255, 255, 0.04)", border: "1px solid rgba(255, 255, 255, 0.09)", padding: "3px 8px", borderRadius: 4 }}>
                       {post.category}
                     </span>
                     <span style={{ fontSize: 12, color: "var(--mut)" }}>{post.readTime}</span>
@@ -248,7 +248,7 @@ export default function BlogIndexPage() {
             }}
           >
             <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-              <StratMarketLogo size={32} color="#a3e635" />
+              <StratMarketLogo size={32} color="#e4e4e7" />
             </div>
             <h3 style={{ fontSize: 22, fontWeight: 800, color: "#ffffff", margin: "0 0 8px" }}>
               Ready to Explore Verified Institutional Quant Strategies?

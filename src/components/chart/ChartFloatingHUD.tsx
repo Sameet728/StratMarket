@@ -42,7 +42,7 @@ export function ChartFloatingHUD({ contract, visible, showBoxes }: Props) {
                     <span
                       className="tv-hud-value"
                       style={{
-                        color: m.color === "#4ade80" ? "var(--lime, #a3e635)" : m.color || "#ffffff",
+                        color: m.color === "#4ade80" ? "var(--lime, #e4e4e7)" : m.color || "#ffffff",
                       }}
                     >
                       {m.value}
@@ -73,7 +73,7 @@ export function ChartFloatingHUD({ contract, visible, showBoxes }: Props) {
                             g.value.includes("ACTIVE") ||
                             g.value.includes("ARMED") ||
                             g.value.includes("LOCK")
-                              ? "var(--lime, #a3e635)"
+                              ? "var(--lime, #e4e4e7)"
                               : "#ffffff",
                         }}
                       >

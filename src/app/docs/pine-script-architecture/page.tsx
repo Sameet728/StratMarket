@@ -65,7 +65,7 @@ export default function PineScriptArchitectureDoc() {
             fontSize: "11px",
             textTransform: "uppercase",
             letterSpacing: "0.08em",
-            color: "#a3e635",
+            color: "#e4e4e7",
             fontWeight: 700,
             display: "inline-block",
             marginBottom: "8px",

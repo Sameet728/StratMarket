@@ -83,7 +83,7 @@ export function AppSplashScreen() {
           width: "280px",
           height: "280px",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(163, 230, 53, 0.14) 0%, rgba(0, 0, 0, 0) 70%)",
+          background: "radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0) 70%)",
           filter: "blur(32px)",
           pointerEvents: "none",
           animation: "splashGlow 1.6s ease-in-out infinite alternate",
@@ -107,7 +107,7 @@ export function AppSplashScreen() {
             background: "linear-gradient(145deg, #18181b 0%, #09090b 100%)",
             border: "1px solid rgba(255, 255, 255, 0.12)",
             borderRadius: "18px",
-            boxShadow: "0 12px 36px rgba(0, 0, 0, 0.8), 0 0 24px rgba(163, 230, 53, 0.18)",
+            boxShadow: "0 12px 36px rgba(0, 0, 0, 0.8), 0 0 24px rgba(255, 255, 255, 0.08)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -151,8 +151,8 @@ export function AppSplashScreen() {
               width: "5px",
               height: "5px",
               borderRadius: "50%",
-              background: "#a3e635",
-              boxShadow: "0 0 8px #a3e635",
+              background: "#e4e4e7",
+              boxShadow: "0 0 8px #e4e4e7",
               display: "inline-block",
             }}
           />
@@ -186,7 +186,7 @@ export function AppSplashScreen() {
           style={{
             width: "100%",
             height: "100%",
-            background: "linear-gradient(90deg, transparent, #a3e635, transparent)",
+            background: "linear-gradient(90deg, transparent, #e4e4e7, transparent)",
             animation: "splashLine 1.4s ease-in-out infinite",
           }}
         />

@@ -164,9 +164,9 @@ function ToastItem({
     switch (toast.type) {
       case "success":
         return {
-          border: "rgba(163, 230, 53, 0.4)",
-          glow: "0 8px 32px rgba(163, 230, 53, 0.2)",
-          accent: "#a3e635",
+          border: "rgba(255, 255, 255, 0.18)",
+          glow: "0 8px 32px rgba(255, 255, 255, 0.09)",
+          accent: "#e4e4e7",
           icon: "✓",
           badge: "CONFIRMED",
         };
