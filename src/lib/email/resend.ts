@@ -407,6 +407,18 @@ export async function sendSignalAlertEmail(params: {
 
   // Determine standard strategy payoff ratio if not provided
   const DEFAULT_RATIOS: Record<string, string> = {
+    "Q01": "+1.00R",
+    "Q02": "+1.00R",
+    "Q03": "+1.00R",
+    "Q04": "+1.00R",
+    "Q05": "+1.00R",
+    "Q06": "+1.00R",
+    "Q07": "+1.00R",
+    "Q08": "+1.00R",
+    "Q09": "+1.00R",
+    "Q10": "+1.00R",
+    "Q11": "+1.00R",
+    "Q12": "+1.00R",
     "SM-01": "+2.00R",
     "SM-02": "+2.00R",
     "SM-03": "+2.00R",

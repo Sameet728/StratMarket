@@ -215,9 +215,9 @@ export function StrategyChart({
 
       try {
         const isMobile = typeof window !== "undefined" && (window.innerWidth < 768 || window.matchMedia("(pointer: coarse)").matches);
-        // Authoritative execution requires at least 500-1500 bars so the 200 Macro EMA is fully warmed up and generates trade boxes identically on both mobile and desktop
-        const candleCount = 1500;
-        const cacheKey = `stratmarket_chart_cache_${strategyId}_${timeframe}`;
+        // Authoritative execution requires 5000 bars so native 4H EMA(200) (3200 bars) + 850-bar warmup converges fully
+        const candleCount = 5000;
+        const cacheKey = `stratmarket_chart_cache_v2_${strategyId}_${timeframe}`;
 
         // 1. Instant Cache Hydration: If valid cached data exists in sessionStorage with full trade boxes, mount immediately (0ms latency)
         let hasCache = false;
@@ -824,7 +824,7 @@ export function StrategyChart({
         strategyName={contract?.name || "Pine Script Strategy"}
         symbol={contract?.symbol || "XAUUSD"}
         timeframe="15m"
-        candleCount={candles.length || 1500}
+        candleCount={candles.length || 5000}
         status={status}
         onTogglePanel={() => setPanelOpen((prev) => !prev)}
         panelOpen={panelOpen}

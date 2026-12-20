@@ -8,6 +8,21 @@ import bcrypt from "bcryptjs";
 import fs from "fs";
 import path from "path";
 
+const Q_PINE_FILES: Record<string, string> = {
+  "Q01": "Q01_15M_CCI20_H4_1to1RR.pine",
+  "Q02": "Q02_15M_TWAPZ_H4_1to1RR.pine",
+  "Q03": "Q03_15M_VWAPZ_H4_1to1RR.pine",
+  "Q04": "Q04_15M_PinbarZ_H4_1to1RR.pine",
+  "Q05": "Q05_15M_WPR14_Asia_H4_1to1RR.pine",
+  "Q06": "Q06_15M_AllSess_4Eng_Boost_1to1RR.pine",
+  "Q07": "Q07_15M_AllSess_5Eng_Boost_1to1RR.pine",
+  "Q08": "Q08_15M_AllSess_11Eng_Boost_1to1RR.pine",
+  "Q09": "Q09_15M_TWAP48_E480_1to1RR.pine",
+  "Q10": "Q10_15M_EngulfZ_E480_1to1RR.pine",
+  "Q11": "Q11_15M_KC20Reclaim_E480_1to1RR.pine",
+  "Q12": "Q12_15M_RSI9HookZ_H4_1to1RR.pine",
+};
+
 const SM_PINE_FILES: Record<string, string> = {
   "SM-01": "Champion_15M_Quantile_Median_1to2RR_STRATEGY.pine",
   "SM-02": "Champion_15M_AnchoredVWAP_FairValue_1to2RR_STRATEGY.pine",
@@ -19,16 +34,27 @@ const SM_PINE_FILES: Record<string, string> = {
 };
 const pineCodeCache = new Map<string, string>();
 function getDefaultChampionPineCode(id: string): string | undefined {
-  const file = SM_PINE_FILES[id.toUpperCase()];
-  if (!file) return undefined;
-  const cached = pineCodeCache.get(id.toUpperCase());
+  const upper = id.toUpperCase();
+  const cached = pineCodeCache.get(upper);
   if (cached) return cached;
   try {
-    const fullPath = path.join(process.cwd(), "15M_Champion_Strategies", file);
-    if (fs.existsSync(fullPath)) {
-      const code = fs.readFileSync(fullPath, "utf-8");
-      pineCodeCache.set(id.toUpperCase(), code);
-      return code;
+    const qFile = Q_PINE_FILES[upper];
+    if (qFile) {
+      const fullPath = path.join(process.cwd(), "NextGen_15M_1to1RR_75WR", qFile);
+      if (fs.existsSync(fullPath)) {
+        const code = fs.readFileSync(fullPath, "utf-8");
+        pineCodeCache.set(upper, code);
+        return code;
+      }
+    }
+    const smFile = SM_PINE_FILES[upper];
+    if (smFile) {
+      const fullPath = path.join(process.cwd(), "15M_Champion_Strategies", smFile);
+      if (fs.existsSync(fullPath)) {
+        const code = fs.readFileSync(fullPath, "utf-8");
+        pineCodeCache.set(upper, code);
+        return code;
+      }
     }
   } catch (_) {}
   return undefined;
@@ -329,37 +355,18 @@ class RepositoryStore {
     this.users.set(samBackupUser.id, samBackupUser);
 
     // Guaranteed in-memory fallback alert subscriptions for resilient signal delivery
+    const qIds = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"];
     const defaultAlerts: AlertPreferenceRecord[] = [
-      {
-        id: "alt_sam_01_ps01",
+      ...qIds.map((qid) => ({
+        id: `alt_sam_01_${qid.toLowerCase()}`,
         userId: "usr_sam_01",
-        strategyId: "PS-01",
+        strategyId: qid,
         enabled: true,
         alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
         verifiedDestination: "sameetpisal728@gmail.com",
         createdAt: new Date("2026-01-01"),
         updatedAt: new Date("2026-01-01"),
-      },
-      {
-        id: "alt_sam_01_ps02",
-        userId: "usr_sam_01",
-        strategyId: "PS-02",
-        enabled: true,
-        alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
-        verifiedDestination: "sameetpisal728@gmail.com",
-        createdAt: new Date("2026-01-01"),
-        updatedAt: new Date("2026-01-01"),
-      },
-      {
-        id: "alt_sam_01_ps03",
-        userId: "usr_sam_01",
-        strategyId: "PS-03",
-        enabled: true,
-        alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
-        verifiedDestination: "sameetpisal728@gmail.com",
-        createdAt: new Date("2026-01-01"),
-        updatedAt: new Date("2026-01-01"),
-      },
+      })),
       {
         id: "alt_sam_01_all",
         userId: "usr_sam_01",
@@ -370,38 +377,18 @@ class RepositoryStore {
         createdAt: new Date("2026-01-01"),
         updatedAt: new Date("2026-01-01"),
       },
-      {
-        id: "alt_vedant_ps01",
+      ...qIds.map((qid) => ({
+        id: `alt_vedant_${qid.toLowerCase()}`,
         userId: "usr_7aqty30mf",
-        strategyId: "PS-01",
+        strategyId: qid,
         enabled: true,
         alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
         verifiedDestination: "geminivedant1@gmail.com",
         createdAt: new Date("2026-01-01"),
         updatedAt: new Date("2026-01-01"),
-      },
-      {
-        id: "alt_vedant_ps02",
-        userId: "usr_7aqty30mf",
-        strategyId: "PS-02",
-        enabled: true,
-        alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
-        verifiedDestination: "geminivedant1@gmail.com",
-        createdAt: new Date("2026-01-01"),
-        updatedAt: new Date("2026-01-01"),
-      },
-      {
-        id: "alt_vedant_ps03",
-        userId: "usr_7aqty30mf",
-        strategyId: "PS-03",
-        enabled: true,
-        alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
-        verifiedDestination: "geminivedant1@gmail.com",
-        createdAt: new Date("2026-01-01"),
-        updatedAt: new Date("2026-01-01"),
-      },
+      })),
     ];
-    defaultAlerts.forEach((a) => this.alerts.set(a.id, a));
+    defaultAlerts.forEach((a) => this.alerts.set(`${a.userId}:${a.strategyId}`, a));
 
     // Pre-seed Telegram Alerts for primary trader account
     this.telegramPreferences.set("usr_sam_01", {
@@ -410,7 +397,7 @@ class RepositoryStore {
       userEmail: "sameetpisal728@gmail.com",
       chatId: "1095699880",
       enabled: true,
-      strategyAlerts: { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
+      strategyAlerts: Object.fromEntries(qIds.map((id) => [id, true])),
       createdAt: new Date("2026-01-01"),
       updatedAt: new Date(),
     });
@@ -2146,7 +2133,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
     }
 
     if (list.length === 0) {
-      const defaultStrats = ["SM-01", "SM-02", "SM-03", "SM-04", "SM-05", "SM-06", "SM-07"];
+      const defaultStrats = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"];
       for (const stratId of defaultStrats) {
         list.push({
           id: `alt_def_${userId}_${stratId.toLowerCase()}`,
@@ -2716,7 +2703,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: userEmail || "",
       chatId: isOwner ? "1095699880" : "",
       enabled: isOwner,
-      strategyAlerts: { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
+      strategyAlerts: { "Q01": true, "Q02": true, "Q03": true, "Q04": true, "Q05": true, "Q06": true, "Q07": true, "Q08": true, "Q09": true, "Q10": true, "Q11": true, "Q12": true },
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -2737,7 +2724,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: resolvedEmail.toLowerCase(),
       chatId: data.chatId.trim(),
       enabled: Boolean(data.enabled),
-      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "SM-01": true, "SM-02": true, "SM-03": true, "SM-04": true, "SM-05": true, "SM-06": true, "SM-07": true },
+      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "Q01": true, "Q02": true, "Q03": true, "Q04": true, "Q05": true, "Q06": true, "Q07": true, "Q08": true, "Q09": true, "Q10": true, "Q11": true, "Q12": true },
       createdAt: existing?.createdAt || new Date(),
       updatedAt: new Date(),
     };

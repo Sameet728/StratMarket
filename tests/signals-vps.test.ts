@@ -76,14 +76,14 @@ describe("Python VPS Signal Integration & Email Delivery", () => {
       passwordHash: hash,
     });
 
-    // Start trial on SM-01
-    await db.startTrial(user.id, "sm-01");
+    // Start trial on Q01
+    await db.startTrial(user.id, "q01");
 
-    // Ingest signal for SM-01
-    const eventId = "evt_sm01_test_" + Date.now();
+    // Ingest signal for Q01
+    const eventId = "evt_q01_test_" + Date.now();
     const res = await db.ingestVpsSignal({
       sourceEventId: eventId,
-      strategyId: "SM-01",
+      strategyId: "Q01",
       instrument: "XAUUSD",
       timeframe: "M15",
       signalType: "ENTRY",
@@ -96,7 +96,7 @@ describe("Python VPS Signal Integration & Email Delivery", () => {
     const deliveries = await db.getUserDeliveries(user.id);
     expect(deliveries.some((d) => d.signalId === res.signal.id)).toBe(true);
 
-    // Ensure private legacy PS-01 dispatches ZERO emails even with alert preference enabled
+    // Ensure private legacy PS-01 and SM-01 dispatch ZERO emails even with alert preference enabled
     await db.setAlertPreference(user.id, "PS-01", true, ["ENTRY", "EXIT"], userEmail);
     const privRes = await db.ingestVpsSignal({
       sourceEventId: "evt_legacy_priv_" + Date.now(),
@@ -109,6 +109,19 @@ describe("Python VPS Signal Integration & Email Delivery", () => {
     });
     expect(privRes.notifiedUsersCount).toBe(0);
     expect(privRes.subscriberEmails).toHaveLength(0);
+
+    await db.setAlertPreference(user.id, "SM-01", true, ["ENTRY", "EXIT"], userEmail);
+    const privSmRes = await db.ingestVpsSignal({
+      sourceEventId: "evt_legacy_sm_priv_" + Date.now(),
+      strategyId: "SM-01",
+      instrument: "XAUUSD",
+      timeframe: "M15",
+      signalType: "ENTRY",
+      direction: "LONG",
+      entryPrice: 4320.0,
+    });
+    expect(privSmRes.notifiedUsersCount).toBe(0);
+    expect(privSmRes.subscriberEmails).toHaveLength(0);
   });
 
   it("authorizes TradingView alerts using token/secret via body, header, or query without HMAC headers", () => {
@@ -218,17 +231,17 @@ describe("Python VPS Signal Integration & Email Delivery", () => {
       passwordHash: await hashPassword("Elvaris2026!"),
     });
 
-    // Explicitly enable SM-02 for Subscribed User
-    await db.setAlertPreference(userSub.id, "SM-02", true, ["ENTRY", "EXIT"], subscribedUserEmail);
+    // Explicitly enable Q02 for Subscribed User
+    await db.setAlertPreference(userSub.id, "Q02", true, ["ENTRY", "EXIT"], subscribedUserEmail);
 
-    // Explicitly disable SM-02 for Opted Out User
-    await db.setAlertPreference(userOptOut.id, "SM-02", false, ["ENTRY", "EXIT"], optedOutUserEmail);
+    // Explicitly disable Q02 for Opted Out User
+    await db.setAlertPreference(userOptOut.id, "Q02", false, ["ENTRY", "EXIT"], optedOutUserEmail);
 
-    // Ingest public signal for SM-02
-    const eventId = "evt_sm02_strict_test_" + Date.now();
+    // Ingest public signal for Q02
+    const eventId = "evt_q02_strict_test_" + Date.now();
     const res = await db.ingestVpsSignal({
       sourceEventId: eventId,
-      strategyId: "SM-02",
+      strategyId: "Q02",
       instrument: "XAUUSD",
       timeframe: "M15",
       signalType: "ENTRY",

@@ -4,40 +4,7 @@
   "sharedSecret": "stratmarket-dev-vps-hmac-shared-secret-key-2026",
   "pollingIntervalMs": 15000,
   "heartbeatIntervalMs": 60000,
-  "pineStrategies": [
-    {
-      "id": "PS-01",
-      "slug": "ps-01",
-      "name": "Grandmaster Dual 10R / 8R",
-      "instrument": "XAUUSD",
-      "timeframe": "15",
-      "enabled": true
-    },
-    {
-      "id": "PS-02",
-      "slug": "ps-02",
-      "name": "Apex 88% WR",
-      "instrument": "XAUUSD",
-      "timeframe": "15",
-      "enabled": true
-    },
-    {
-      "id": "PS-03",
-      "slug": "ps-03",
-      "name": "Strict 1:2 R:R",
-      "instrument": "XAUUSD",
-      "timeframe": "15",
-      "enabled": true
-    },
-    {
-      "id": "PS-04",
-      "slug": "ps-04",
-      "name": "Elite 80% WR",
-      "instrument": "XAUUSD",
-      "timeframe": "15",
-      "enabled": true
-    }
-  ],
+  "pineStrategies": [],
   "pythonStrategies": [
     {
       "id": "PY-01",

@@ -89,4 +89,18 @@ plot(slow, "Slow EMA")
     expect(res.events.some((e) => e.signalType === "TAKE_PROFIT" || e.signalType === "STOP_LOSS")).toBe(true);
     expect(res.plots.length).toBe(2);
   });
+
+  it("parses and executes all 12 NextGen Q01-Q12 1:1 RR Pine strategies with scientific notation, qty sizing, and commissions", () => {
+    const qDir = path.join(process.cwd(), "NextGen_15M_1to1RR_75WR");
+    const files = fs.readdirSync(qDir).filter((f) => f.endsWith(".pine")).sort();
+    expect(files.length).toBe(12);
+    const candles = generateSyntheticGoldCandles(920);
+    for (const f of files) {
+      const code = fs.readFileSync(path.join(qDir, f), "utf-8");
+      const meta = extractPineMetadata(code);
+      expect(meta.parseValid).toBe(true);
+      const res = executePineScript(code, candles, { instrument: "XAUUSD", timeframe: "M15" });
+      expect(res.success).toBe(true);
+    }
+  });
 });

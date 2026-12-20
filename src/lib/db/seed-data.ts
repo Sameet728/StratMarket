@@ -1,6 +1,7 @@
 // Seed data for StratMarket - Elvaris Capital Algorithmic Trading Strategies
-// Incorporates the 7 Live M15 Champion Strategies (SM-01 to SM-07) + legacy archived PS/PY series
+// Incorporates the 12 Live NextGen 15M 1:1 RR 75%+ WR Strategies (Q01 to Q12) + legacy archived SM/PS/PY series
 
+import qCatalogData from "@/lib/data/qCatalog.json";
 import smCatalogData from "@/lib/data/smCatalog.json";
 
 export interface PineParams {
@@ -487,6 +488,67 @@ const SM_DESCRIPTIONS: Record<string, { desc: string; riskRules: string; pineFil
 };
 
 export const INITIAL_STRATEGIES: StrategySeedItem[] = [
+  ...(qCatalogData as any[]).map((q) => ({
+    id: q.id,
+    slug: q.slug,
+    name: q.name,
+    description: q.desc,
+    implementationType: "PINE_SCRIPT" as const,
+    instrument: "XAUUSD",
+    timeframe: "M15",
+    category: q.category,
+    currentVersion: "1.0.0",
+    visibilityStatus: "PUBLIC" as const,
+    trialEligibility: true,
+    supportedUsageModes: ["chart", "alert", "broker"],
+    netProfitUsd: q.netProfitUsd,
+    pineParams: {
+      bandLength: 20,
+      bandMult: 2.0,
+      emaMacroLen: 480,
+      emaFastLen: 20,
+      atrLen: 14,
+      offsetVal: 0.0,
+      crashFilterAtr: 1.0,
+      rsiLen: 9,
+      rsiLongThresh: 35,
+      rsiShortThresh: 65,
+      tpDist: q.tpDist,
+      slDist: q.slDist,
+      sessionStart: 0,
+      sessionEnd: 23,
+      excludeHour12: false,
+      maxDailyLosses: 0,
+      maxDailyTrades: 10,
+    },
+    metrics: {
+      netReturn: q.netReturn,
+      maxDrawdown: q.maxDrawdown,
+      profitFactor: q.profitFactor,
+      winRate: q.winRate,
+      calmarRatio: q.calmarRatio,
+      totalTrades: q.totalTrades,
+      averageTrade: q.averageTrade,
+      sharpeRatio: q.sharpeRatio,
+      backtestPeriod: "2026-06-30 to 2026-12-18 (11,272 M15 bars · 5.62 mo)",
+      transactionCosts: "Constant $100/R risk sizing (qty = $100/SL), $0.50/oz RT commission baked",
+      slippageAssumptions: "Confirmed bar-close execution (process_orders_on_close=true), 1M/5M intrabar verified",
+      dataSource: "TradingView Institutional Feed (FOREXCOM:XAUUSD M15)",
+      validationType: "BACKTESTED" as const,
+      isDemo: false,
+    },
+    researchReport: {
+      hypothesis: q.desc,
+      methodology: "Verified across 11,272 confirmed FOREXCOM:XAUUSD M15 bars (Jun 30 – Dec 18, 2026) with zero lookahead, causal 4H/D1 state accumulators, bar_index >= 850 warmup, and ±20% parameter split audits.",
+      riskRules: `SL = max($10.00, ${q.atrMult} × ATR14), TP = 1.00 × SL (strict 1:1.00 fixed RR), qty = $100/SL, $0.50/oz round-trip commission baked.`,
+      knownLimitations: "Strict 15-Minute (M15) FOREXCOM:XAUUSD calibration; avoids lookahead via native 4H/D1 tracking.",
+      dataCleaning: "Direct TradingView FOREXCOM:XAUUSD continuous 15M historical series with 1M/5M intrabar audit.",
+      executionProtocol: "Live 24x7 Oracle VPS AST Pine Script engine dispatching confirmed candle-close alerts to Email, Telegram & MT5 relays.",
+    },
+    equitySeries: q.equitySeries,
+    drawdownSeries: q.drawdownSeries,
+  })),
+
   ...(smCatalogData as any[]).map((sm) => {
     const meta = SM_DESCRIPTIONS[sm.id] || {
       desc: sm.desc,
@@ -507,7 +569,7 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
       timeframe: "M15",
       category: sm.category,
       currentVersion: "2.0.0",
-      visibilityStatus: "PUBLIC" as const,
+      visibilityStatus: "PRIVATE" as const,
       trialEligibility: true,
       supportedUsageModes: ["chart", "alert", "broker"],
       netProfitUsd: sm.netProfitUsd,
@@ -638,7 +700,7 @@ export const INITIAL_PLANS = [
     currency: "USD",
     priceDisplay: "$199 / month",
     features: [
-      "Every listed champion strategy (SM-01 to SM-07)",
+      "Every listed NextGen strategy (Q01 to Q12)",
       "All new strategy versions and releases",
       "Instant priority email signal alerts",
       "Interactive chart visualization with entry/exits",
@@ -670,10 +732,12 @@ export const INITIAL_PLANS = [
 ];
 
 export function getStrategySortOrder(s: { id: string; implementationType?: string }): number {
-  const numMatch = s.id.match(/\d+/);
+  const upper = s.id.toUpperCase();
+  const numMatch = upper.match(/\d+/);
   const num = numMatch ? parseInt(numMatch[0], 10) : 999;
-  if (s.id.toUpperCase().startsWith("SM-")) return num;
-  if (s.id.toUpperCase().startsWith("PS-")) return 50 + num;
-  if (s.implementationType === "PINE_SCRIPT") return 20 + num;
+  if (/^Q\d+/.test(upper)) return num;
+  if (upper.startsWith("SM-")) return 20 + num;
+  if (upper.startsWith("PS-")) return 50 + num;
+  if (s.implementationType === "PINE_SCRIPT") return 15 + num;
   return 100 + num;
 }

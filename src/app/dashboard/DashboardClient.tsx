@@ -437,8 +437,8 @@ export function DashboardClient() {
           "You will receive desktop alerts for Trade Entries, Take Profit (+1.16R), and Stop Loss (-1.00R)."
         );
         sendBrowserTradeNotification({
-          strategyName: "Quantile Median Channel 1:2 (SM-01)",
-          strategyId: "SM-01",
+          strategyName: "CCI(20) Hook & 4H Trend 1:1 (Q01)",
+          strategyId: "Q01",
           signalType: "ENTRY",
           direction: "LONG",
           entryPrice: 4055.2,
@@ -464,12 +464,12 @@ export function DashboardClient() {
     }
     sendBrowserTradeNotification({
       strategyName: "StratMarket Institutional",
-      strategyId: "SM-01",
+      strategyId: "Q01",
       signalType: "TAKE_PROFIT",
       direction: "LONG",
       entryPrice: 4055.2,
-      exitPrice: 4071.2,
-      pnlR: "+1.16R",
+      exitPrice: 4065.2,
+      pnlR: "+1.00R",
       instrument: "XAUUSD",
     });
     toast.trade("Test Push Triggered", "Check your system desktop notifications for the alert chime.");

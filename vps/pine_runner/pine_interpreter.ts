@@ -343,6 +343,15 @@ function tokenizePine(source: string): Token[] {
       if (/[0-9]/.test(ch) || (ch === "." && pos + 1 < cleaned.length && /[0-9]/.test(cleaned[pos + 1]))) {
         let num = "";
         while (pos < cleaned.length && /[0-9.]/.test(cleaned[pos])) num += cleaned[pos++];
+        if (
+          (cleaned[pos] === "e" || cleaned[pos] === "E") &&
+          (/[0-9]/.test(cleaned[pos + 1] || "") ||
+            ((cleaned[pos + 1] === "+" || cleaned[pos + 1] === "-") && /[0-9]/.test(cleaned[pos + 2] || "")))
+        ) {
+          num += cleaned[pos++];
+          if (cleaned[pos] === "+" || cleaned[pos] === "-") num += cleaned[pos++];
+          while (pos < cleaned.length && /[0-9]/.test(cleaned[pos])) num += cleaned[pos++];
+        }
         tokens.push({ type: "NUM", val: num, line: lineIdx + 1 });
         continue;
       }
@@ -857,6 +866,7 @@ interface OpenTradeSlot {
   entryPrice: number;
   entryTime: number;
   entryBar: number;
+  qty: number;
   limit?: number;
   stop?: number;
   comment?: string;
@@ -917,6 +927,11 @@ export function executePineScript(
   let maxPyramiding = 1;
   const pyramidingMatch = code.match(/pyramiding\s*=\s*(\d+)/);
   if (pyramidingMatch) maxPyramiding = Math.max(1, parseInt(pyramidingMatch[1], 10));
+  let commissionPerUnit = 0;
+  const commValMatch = code.match(/commission_value\s*=\s*([0-9]+(?:\.[0-9]+)?)/);
+  if (commValMatch && !/commission\.percent/.test(code)) {
+    commissionPerUnit = parseFloat(commValMatch[1]) || 0;
+  }
 
   const userFns: Record<string, Extract<Stmt, { kind: "fndef" }>> = {};
   const varValues: Record<string, any> = {};
@@ -1071,7 +1086,7 @@ export function executePineScript(
   }
 
   function resolveMemberPath(path: string): any {
-    const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? 1 : -1), 0);
+    const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? t.qty : -t.qty), 0);
     switch (path) {
       case "strategy.long": return "LONG";
       case "strategy.short": return "SHORT";
@@ -1332,7 +1347,7 @@ export function executePineScript(
     if (path === "strategy.opentrades.size") {
       const idx = Math.round(toNum(getArg(args, 0)));
       const t = openTrades[idx];
-      return t ? (t.direction === "LONG" ? 1 : -1) : 0;
+      return t ? (t.direction === "LONG" ? t.qty : -t.qty) : 0;
     }
 
     if (path === "strategy.closedtrades.profit") {
@@ -1365,6 +1380,8 @@ export function executePineScript(
       const id = String(getArg(args, 0, "id") || "Entry");
       const dirRaw = String(getArg(args, 1, "direction") || "LONG").toUpperCase();
       const direction: "LONG" | "SHORT" = dirRaw.includes("SHORT") ? "SHORT" : "LONG";
+      const qtyArg = getArg(args, 2, "qty");
+      const qty = !isNaVal(qtyArg) && toNum(qtyArg) > 0 ? toNum(qtyArg) : 1;
       const limitArg = getArg(args, -1, "limit");
       const stopArg = getArg(args, -1, "stop");
       const comment = getArg(args, -1, "comment");
@@ -1389,6 +1406,7 @@ export function executePineScript(
         entryPrice: bar.close,
         entryTime: bar.time,
         entryBar: curBar,
+        qty,
         limit: !isNaVal(limitArg) ? toNum(limitArg) : undefined,
         stop: !isNaVal(stopArg) ? toNum(stopArg) : undefined,
         comment: comment ? String(comment) : id,
@@ -1912,7 +1930,9 @@ export function executePineScript(
   function closeSpecificSlot(slot: OpenTradeSlot, barIdx: number, barTime: number, exitPrice: number, outcome: "TP" | "SL" | "EXIT", comment?: string) {
     openTrades = openTrades.filter((t) => t !== slot);
     const dir = slot.direction;
-    const profit = dir === "LONG" ? exitPrice - slot.entryPrice : slot.entryPrice - exitPrice;
+    const priceDiff = dir === "LONG" ? exitPrice - slot.entryPrice : slot.entryPrice - exitPrice;
+    const roundTripComm = commissionPerUnit > 0 ? slot.qty * commissionPerUnit * 2 : 0;
+    const profit = priceDiff * slot.qty - roundTripComm;
     const roundedExit = Number(exitPrice.toFixed(2));
 
     closedTrades.push({
@@ -1924,7 +1944,7 @@ export function executePineScript(
       entryPrice: Number(slot.entryPrice.toFixed(2)),
       exitPrice: roundedExit,
       profit: Number(profit.toFixed(2)),
-      size: dir === "LONG" ? 1 : -1,
+      size: Number((dir === "LONG" ? slot.qty : -slot.qty).toFixed(4)),
       tpPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
       slPrice: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
       outcome,
@@ -2089,7 +2109,7 @@ export function executePineScript(
   const longList = closedTrades.filter((t) => t.direction === "LONG");
   const shortList = closedTrades.filter((t) => t.direction === "SHORT");
 
-  const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? 1 : -1), 0);
+  const netPosSize = openTrades.reduce((s, t) => s + (t.direction === "LONG" ? t.qty : -t.qty), 0);
   const latestOpen = openTrades[openTrades.length - 1];
 
   return {

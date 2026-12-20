@@ -185,11 +185,11 @@ async function ensureIndexesAndSeed(db: Db): Promise<void> {
     ];
     await Promise.all(indexPromises);
 
-    // 2. Ensure all canonical strategies are synchronized and up-to-date in MongoDB Atlas
+    // 2. Ensure canonical strategies exist without clobbering Admin Panel edits on cold starts
     for (const s of INITIAL_STRATEGIES) {
       await db.collection("strategies").updateOne(
         { id: s.id },
-        { $set: { ...s } },
+        { $setOnInsert: { ...s } },
         { upsert: true }
       ).catch(() => {});
     }
@@ -243,30 +243,27 @@ async function ensureIndexesAndSeed(db: Db): Promise<void> {
       ).catch(() => {});
     }
 
-    // 4. Ensure guaranteed alert preferences for active strategies exist in Atlas
+    // 4. Ensure guaranteed alert preferences for active NextGen strategies exist in Atlas (without overwriting user opt-outs)
+    const qIds = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"];
     const guaranteedPrefs = [
-      { userId: "usr_sam_01", strategyId: "PS-01", destination: "sameetpisal728@gmail.com" },
-      { userId: "usr_sam_01", strategyId: "PS-02", destination: "sameetpisal728@gmail.com" },
-      { userId: "usr_sam_01", strategyId: "PS-03", destination: "sameetpisal728@gmail.com" },
+      ...qIds.map((qid) => ({ userId: "usr_sam_01", strategyId: qid, destination: "sameetpisal728@gmail.com" })),
       { userId: "usr_sam_01", strategyId: "ALL", destination: "sameetpisal728@gmail.com" },
-      { userId: "usr_7aqty30mf", strategyId: "PS-01", destination: "geminivedant1@gmail.com" },
-      { userId: "usr_7aqty30mf", strategyId: "PS-02", destination: "geminivedant1@gmail.com" },
-      { userId: "usr_7aqty30mf", strategyId: "PS-03", destination: "geminivedant1@gmail.com" },
+      ...qIds.map((qid) => ({ userId: "usr_7aqty30mf", strategyId: qid, destination: "geminivedant1@gmail.com" })),
     ];
 
     for (const gp of guaranteedPrefs) {
       await db.collection("alert_preferences").updateOne(
         { userId: gp.userId, strategyId: gp.strategyId },
         {
-          $set: {
+          $setOnInsert: {
+            id: "alt_" + Math.random().toString(36).substring(2, 11),
+            userId: gp.userId,
+            strategyId: gp.strategyId,
             enabled: true,
             alertTypes: ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
             verifiedDestination: gp.destination,
-            updatedAt: new Date(),
-          },
-          $setOnInsert: {
-            id: "alt_" + Math.random().toString(36).substring(2, 11),
             createdAt: new Date(),
+            updatedAt: new Date(),
           },
         },
         { upsert: true }

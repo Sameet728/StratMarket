@@ -147,6 +147,7 @@ export class PineStrategyRunner {
   private activeStrategies: PineStrategyDefinition[] = [...PINE_STRATEGIES];
   private lastSyncTime: number = 0;
   private syncIntervalMs: number = 60000;
+  private candleCache: Map<string, { fetchedAt: number; candles: any[] }> = new Map();
 
   constructor(dispatcher: VpsSignalDispatcher) {
     this.dispatcher = dispatcher;
@@ -280,29 +281,38 @@ export class PineStrategyRunner {
     const state = this.ensureState(strat.id);
 
     try {
-      // 1. Fetch latest institutional market candles from TradingView (1500 bars for EMA400 / Weekly VWAP convergence)
+      // 1. Fetch latest institutional market candles from TradingView (5000 bars, shared per-tick cache across all strategies)
+      const cacheKey = `${strat.instrument}:${strat.timeframe}`;
+      const cached = this.candleCache.get(cacheKey);
       let candles: any[] = [];
-      try {
-        const raw = await getCandles({
-          symbol: `FOREXCOM:${strat.instrument}`,
-          timeframe: strat.timeframe,
-          count: 1500,
-        });
-        if (raw && raw.length > 0) {
-          candles = raw;
-        }
-      } catch (err: any) {
-        // Fallback to OANDA if FOREXCOM encounters network delay
+      if (cached && Date.now() - cached.fetchedAt < 10000 && cached.candles.length > 0) {
+        candles = cached.candles;
+      } else {
         try {
-          const fallback = await getCandles({
-            symbol: `OANDA:${strat.instrument}`,
+          const raw = await getCandles({
+            symbol: `FOREXCOM:${strat.instrument}`,
             timeframe: strat.timeframe,
-            count: 1500,
+            count: 5000,
           });
-          if (fallback && fallback.length > 0) {
-            candles = fallback;
+          if (raw && raw.length > 0) {
+            candles = raw;
           }
-        } catch (_) {}
+        } catch (err: any) {
+          // Fallback to OANDA if FOREXCOM encounters network delay
+          try {
+            const fallback = await getCandles({
+              symbol: `OANDA:${strat.instrument}`,
+              timeframe: strat.timeframe,
+              count: 5000,
+            });
+            if (fallback && fallback.length > 0) {
+              candles = fallback;
+            }
+          } catch (_) {}
+        }
+        if (candles.length > 0) {
+          this.candleCache.set(cacheKey, { fetchedAt: Date.now(), candles });
+        }
       }
 
       if (candles.length < 50) {

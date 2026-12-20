@@ -11,13 +11,7 @@ interface Props {
 export function ChartFloatingHUD({ contract, visible, showBoxes }: Props) {
   if (!contract) return null;
 
-  const isElite = contract.strategyId.toUpperCase().includes("PS-04");
-  const isGrandmaster = contract.strategyId.toUpperCase().includes("PS-01");
-  const strategyTitle = isElite
-    ? "15M ELITE 80%+ SOVEREIGN"
-    : isGrandmaster
-    ? "15M GRANDMASTER DUAL-10R"
-    : `${contract.strategyId} ${contract.name.toUpperCase()}`;
+  const strategyTitle = `${contract.strategyId} ${contract.name.toUpperCase()}`;
 
   const hudMetrics = contract.summary.hudMetrics || [];
   const sovereignGuards = contract.sovereignGuards || [];

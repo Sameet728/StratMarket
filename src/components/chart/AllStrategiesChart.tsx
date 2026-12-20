@@ -7,13 +7,18 @@ import { MarketCandle } from "@/lib/market-data";
 import "./all-strategies.css";
 
 const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
-  { id: "SM-01", name: "Quantile Median Channel 1:2" },
-  { id: "SM-02", name: "Anchored VWAP Fair Value 1:2" },
-  { id: "SM-03", name: "LinReg Channel Institutional 1:2" },
-  { id: "SM-04", name: "Adaptive 10-Engine Regime 1:2" },
-  { id: "SM-05", name: "Williams %R Pivot Exhaustion 1:2" },
-  { id: "SM-06", name: "Fisher CMO Aroon Matrix 1:2" },
-  { id: "SM-07", name: "High-Frequency Bull & Macro 8-Engine" },
+  { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1" },
+  { id: "Q02", name: "Intraday TWAP Z-Score 4H 1:1" },
+  { id: "Q03", name: "Intraday VWAP Z-Score 4H 1:1" },
+  { id: "Q04", name: "London Pinbar Rejection 4H 1:1" },
+  { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1" },
+  { id: "Q06", name: "All-Session 4-Engine Boost 1:1" },
+  { id: "Q07", name: "All-Session 5-Engine Boost 1:1" },
+  { id: "Q08", name: "All-Session 11-Engine High-Freq 1:1" },
+  { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1" },
+  { id: "Q10", name: "Engulfing Reversal Macro E480 1:1" },
+  { id: "Q11", name: "Keltner(20) Reclaim Macro E480 1:1" },
+  { id: "Q12", name: "RSI(9) Hook + EMA20 Z 4H 1:1" },
 ];
 
 type LineStyleValue = "solid" | "dashed";
@@ -131,7 +136,7 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
   const workspaceRef = useRef<VelaWorkspaceInstance | null>(null);
   const mountedRef = useRef(false);
   const drawingsMetaRef = useRef<DrawingMeta[]>([]);
-  const primaryStrategyIdRef = useRef<string>(strategyIds[0] || "SM-01");
+  const primaryStrategyIdRef = useRef<string>(strategyIds[0] || "Q01");
 
   const [status, setStatus] = useState<"LIVE" | "CONNECTING" | "ERROR">("CONNECTING");
   const [loading, setLoading] = useState(true);
@@ -161,7 +166,7 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
     async (signal?: AbortSignal) => {
       const results = await Promise.allSettled(
         strategyIds.map((id) =>
-          fetch(`/api/chart/${id}/series?count=2500&timeframe=15`, { signal }).then((r) => r.json())
+          fetch(`/api/chart/${id}/series?count=5000&timeframe=15`, { signal }).then((r) => r.json())
         )
       );
 

@@ -26,13 +26,18 @@ interface Props {
 }
 
 const DEFAULT_PINE_STRATEGIES = [
-  { id: "SM-01", name: "Quantile Median Channel 1:2", badge: "91.7% WR" },
-  { id: "SM-02", name: "Anchored VWAP Fair Value 1:2", badge: "87.8% WR" },
-  { id: "SM-03", name: "LinReg Channel Institutional 1:2", badge: "87.5% WR" },
-  { id: "SM-04", name: "Adaptive 10-Engine Regime 1:2", badge: "87.0% WR" },
-  { id: "SM-05", name: "Williams %R Pivot Exhaustion 1:2", badge: "86.7% WR" },
-  { id: "SM-06", name: "Fisher CMO Aroon Matrix 1:2", badge: "86.1% WR" },
-  { id: "SM-07", name: "High-Frequency Bull & Macro 8-Engine", badge: "85.7% WR" },
+  { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1", badge: "84.2% WR" },
+  { id: "Q02", name: "Intraday TWAP Z-Score 4H 1:1", badge: "81.3% WR" },
+  { id: "Q03", name: "Intraday VWAP Z-Score 4H 1:1", badge: "79.4% WR" },
+  { id: "Q04", name: "London Pinbar Rejection 4H 1:1", badge: "79.3% WR" },
+  { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1", badge: "86.4% WR" },
+  { id: "Q06", name: "All-Session 4-Engine Boost 1:1", badge: "80.8% WR" },
+  { id: "Q07", name: "All-Session 5-Engine Boost 1:1", badge: "76.9% WR" },
+  { id: "Q08", name: "All-Session 11-Engine High-Freq 1:1", badge: "76.9% WR" },
+  { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1", badge: "88.0% WR" },
+  { id: "Q10", name: "Engulfing Reversal Macro E480 1:1", badge: "77.3% WR" },
+  { id: "Q11", name: "Keltner(20) Reclaim Macro E480 1:1", badge: "75.6% WR" },
+  { id: "Q12", name: "RSI(9) Hook + EMA20 Z 4H 1:1", badge: "76.7% WR" },
 ];
 
 function formatCountdown(targetMs: number): string {

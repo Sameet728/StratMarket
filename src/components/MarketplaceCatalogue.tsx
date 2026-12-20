@@ -83,7 +83,7 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
           value={sort}
           onChange={(e) => setSort(e.target.value as "order" | "win" | "pf" | "calmar" | "name")}
         >
-          <option value="order">Default order</option>
+          <option value="order">Default order (Q01–Q12)</option>
           <option value="win">Win rate</option>
           <option value="pf">Profit factor</option>
           <option value="calmar">Calmar ratio</option>

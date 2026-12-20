@@ -140,12 +140,14 @@ export async function dispatchTelegramSignalAlert(params: {
   let messageText = "";
 
   if (isTP) {
-    const defaultTpR =
-      params.strategyId.toUpperCase() === "SM-07"
-        ? "+1.03R"
-        : params.strategyId.toUpperCase().startsWith("SM-")
-        ? "+2.00R"
-        : "+1.02R";
+    const upperId = params.strategyId.toUpperCase();
+    const defaultTpR = upperId.startsWith("Q")
+      ? "+1.00R"
+      : upperId === "SM-07"
+      ? "+1.03R"
+      : upperId.startsWith("SM-")
+      ? "+2.00R"
+      : "+1.02R";
     messageText = `🎯 <b>[TAKE PROFIT HIT] ${params.strategyName} (${params.strategyId})</b>
 Trade #${params.tradeNumber || "Active"} • ${params.instrument} · ${params.timeframe}
 
@@ -175,7 +177,7 @@ Trade #${params.tradeNumber || "Active"} • ${params.instrument} · ${params.ti
 📈 <b>Action:</b> ${dirEmoji}
 💵 <b>Entry Price:</b> $${params.entryPrice ? Number(params.entryPrice).toFixed(2) : "Market Open"}
 🛡️ <b>Stop Loss:</b> $${params.stopLoss ? Number(params.stopLoss).toFixed(2) : "Calculated"} (-1.00R)
-🎯 <b>Take Profit:</b> $${params.targetPrice ? Number(params.targetPrice).toFixed(2) : "Calculated"} (${params.pnlR || "+1.02R"})
+🎯 <b>Take Profit:</b> $${params.targetPrice ? Number(params.targetPrice).toFixed(2) : "Calculated"} (${params.pnlR || (params.strategyId.toUpperCase().startsWith("Q") ? "+1.00R" : "+1.02R")})
 ⏱️ <b>Time:</b> ${timeStr}
 
 🔗 <a href="${chartUrl}">Stream Live Chart</a>`;
