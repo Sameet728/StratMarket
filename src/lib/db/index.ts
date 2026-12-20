@@ -2031,6 +2031,16 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       }
     }
 
+    // Hard suppression list for accounts with trade notification emails explicitly turned off
+    const SUPPRESSED_TRADE_ALERT_EMAILS = new Set([
+      "sameetpisal@gmail.com",
+      "admin@elvariscapital.in",
+      "trader@elvariscapital.in",
+    ]);
+    for (const blockedEmail of SUPPRESSED_TRADE_ALERT_EMAILS) {
+      subscribedMap.delete(blockedEmail);
+    }
+
     // Create delivery records ONLY for explicitly subscribed users.
     // Status starts as PENDING — updated to SENT/FAILED after actual dispatch.
     for (const sub of subscribedMap.values()) {
@@ -3039,78 +3049,10 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
     const mdb = await getMongoDb();
     const now = new Date();
     const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000);
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
 
-    // 1. Fetch raw documents from MongoDB Atlas (with in-memory merge)
-    let rawUsers: any[] = [];
-    let rawSignals: any[] = [];
-    let rawDeliveries: any[] = [];
-    let rawAlertPrefs: any[] = [];
-    let rawVisits: any[] = [];
-    let rawPasswordResets: any[] = [];
-
-    if (mdb) {
-      try {
-        const [uDocs, sDocs, dDocs, aDocs, vDocs, pDocs] = await Promise.all([
-          mdb.collection("users").find({}).sort({ createdAt: -1 }).toArray(),
-          mdb.collection("signals").find({}).sort({ timestamp: -1 }).limit(100).toArray(),
-          mdb.collection("deliveries").find({}).sort({ sentAt: -1 }).limit(3000).toArray(),
-          mdb.collection("alert_preferences").find({}).toArray(),
-          mdb.collection("site_visits").find({}).sort({ createdAt: -1 }).limit(1000).toArray(),
-          mdb.collection("password_resets").find({}).sort({ createdAt: -1 }).limit(50).toArray(),
-        ]);
-        rawUsers = uDocs;
-        rawSignals = sDocs;
-        rawDeliveries = dDocs;
-        rawAlertPrefs = aDocs;
-        rawVisits = vDocs;
-        rawPasswordResets = pDocs;
-      } catch (e) {
-        console.warn("[MongoDB] getAnalyticsOverview query note:", e);
-      }
-    }
-
-    // Only fallback to in-memory items if MongoDB is disconnected or returns empty
-    if (!mdb || rawUsers.length === 0) {
-      for (const u of globalStore.users.values()) {
-        if (!rawUsers.some((ru) => ru.email?.toLowerCase() === u.email.toLowerCase())) {
-          rawUsers.push({ ...u });
-        }
-      }
-    }
-
-    if (!mdb || rawSignals.length === 0) {
-      for (const s of globalStore.signals.values()) {
-        if (!rawSignals.some((rs) => rs.id === s.id)) {
-          rawSignals.push({ ...s });
-        }
-      }
-    }
-
-    if (!mdb || rawDeliveries.length === 0) {
-      for (const d of globalStore.deliveries.values()) {
-        if (!rawDeliveries.some((rd) => rd.id === d.id)) {
-          rawDeliveries.push({ ...d });
-        }
-      }
-    }
-
-    if (!mdb || rawAlertPrefs.length === 0) {
-      for (const a of globalStore.alerts.values()) {
-        if (!rawAlertPrefs.some((ra) => ra.id === a.id)) {
-          rawAlertPrefs.push({ ...a });
-        }
-      }
-    }
-
-    if (!mdb || rawVisits.length === 0) {
-      for (const v of globalStore.siteVisits.values()) {
-        if (!rawVisits.some((rv) => rv.id === v.id)) {
-          rawVisits.push({ ...v });
-        }
-      }
-    }
-
-    // Strict filter to permanently eliminate any test artifacts, dummy trial users, or automated test records
+    // Helper: exclude obvious test/automated accounts
     const isTestAccount = (email?: string, name?: string) => {
       if (!email) return true;
       const e = email.toLowerCase().trim();
@@ -3134,17 +3076,13 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       return false;
     };
 
-    rawUsers = rawUsers.filter((u) => !isTestAccount(u.email, u.name));
-    rawDeliveries = rawDeliveries.filter((d) => d.recipientEmail && !isTestAccount(d.recipientEmail));
-    rawAlertPrefs = rawAlertPrefs.filter((a) => !isTestAccount(a.verifiedDestination || a.userId));
-    rawPasswordResets = rawPasswordResets.filter((p) => !isTestAccount(p.email));
-    rawVisits = rawVisits.filter((v) => !v.userEmail || !isTestAccount(v.userEmail));
+    const testEmailRegex = /(trial_tester|test_limit|reset_|iso1_|iso2_|sec_|entitled_|test_|@trader\.stratmarket|\+test)/i;
 
-    // Helper: Formatter down to exact second
     const formatTimestamp = (d: Date | string | number | undefined | null) => {
-      if (!d) return "N/A";
+      if (!d) return "—";
       try {
         const date = new Date(d);
+        if (Number.isNaN(date.getTime())) return "—";
         return (
           date.toLocaleDateString("en-IN", {
             month: "short",
@@ -3161,14 +3099,13 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
             timeZone: "Asia/Kolkata",
           })
         );
-      } catch (_) {
+      } catch {
         return String(d);
       }
     };
 
-    // Helper: Format duration seconds to readable string
     const formatDuration = (secs: number) => {
-      const s = Math.round(secs);
+      const s = Math.max(0, Math.round(secs));
       if (s < 60) return `${s}s`;
       const m = Math.floor(s / 60);
       const remainingSecs = s % 60;
@@ -3177,7 +3114,6 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       return `${h}h ${m % 60}m`;
     };
 
-    // Strategy Dictionary
     const strategyNameMap = new Map<string, string>();
     INITIAL_STRATEGIES.forEach((s) => {
       strategyNameMap.set(s.id.toUpperCase(), s.name);
@@ -3185,309 +3121,610 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       strategyNameMap.set(s.slug.toUpperCase(), s.name);
     });
 
-    // 2. Compute Online Active Users (heartbeat in last 5 minutes)
-    const activeSessions = new Set<string>();
-    const activeEmails = new Set<string>();
-    rawVisits.forEach((v) => {
-      const lastActive = new Date(v.lastActiveAt || v.createdAt);
-      if (lastActive >= fiveMinutesAgo) {
-        if (v.sessionId) activeSessions.add(v.sessionId);
-        if (v.userEmail) activeEmails.add(v.userEmail.toLowerCase());
+    // Fetch REAL uncapped data from MongoDB Atlas
+    let rawUsers: any[] = [];
+    let rawAlertPrefs: any[] = [];
+    let recentSignals: any[] = [];
+    let recentDeliveries: any[] = [];
+    let recentVisits: any[] = [];
+    let rawPasswordResets: any[] = [];
+
+    let totalPageViews = 0;
+    let uniqueSessions = 0;
+    let activeSessionsNow = 0;
+    let activeEmailsSet = new Set<string>();
+    let visitsLast24h = 0;
+    let signalsLast24h = 0;
+    let totalSignalsCount = 0;
+    let totalDeliveriesCount = 0;
+    let rawAvgSessionDurationSeconds = 0;
+    let engagedAvgSessionDurationSeconds = 0;
+    let maxVisitDurationSeconds = 0;
+
+    const deliveryStatusCounts: Record<string, number> = {
+      DELIVERED: 0,
+      SENT: 0,
+      PENDING: 0,
+      FAILED: 0,
+    };
+
+    let dailyActivity: Array<{
+      date: string;
+      visits: number;
+      uniqueSessions: number;
+      signals: number;
+      deliveries: number;
+    }> = [];
+
+    let topPages: Array<{ path: string; views: number; percentage: number }> = [];
+    let devicesBreakdown: Array<{ device: string; count: number; percentage: number }> = [];
+    let browsersBreakdown: Array<{ browser: string; count: number; percentage: number }> = [];
+    let osBreakdown: Array<{ os: string; count: number; percentage: number }> = [];
+    let locationsBreakdown: Array<{ country: string; city?: string; count: number }> = [];
+    let strategyTelemetry: Array<{
+      strategyId: string;
+      strategyName: string;
+      signalsCount: number;
+      entryCount: number;
+      tpCount: number;
+      slCount: number;
+      exitCount: number;
+      dispatchesCount: number;
+      lastSignalTime?: string;
+      lastSignalTimeFormatted: string;
+    }> = [];
+
+    const deliveryCountByEmail = new Map<string, { count: number; sentOrDelivered: number; failed: number; lastSentAt?: Date }>();
+    const signalDispatchMap = new Map<string, number>();
+
+    if (mdb) {
+      try {
+        const realUserFilter = { email: { $exists: true, $nin: [null, ""], $not: testEmailRegex } };
+        const realDeliveryFilter = { recipientEmail: { $exists: true, $nin: [null, ""], $not: testEmailRegex } };
+        const realVisitFilter = {
+          $or: [
+            { userEmail: { $exists: false } },
+            { userEmail: null },
+            { userEmail: "" },
+            { userEmail: { $not: testEmailRegex } },
+          ],
+        };
+
+        const [
+          uDocs,
+          aDocs,
+          sRecent,
+          dRecent,
+          vRecent,
+          pDocs,
+          visitAgg,
+          visitDailyAgg,
+          signalTotal,
+          signal24h,
+          signalDailyAgg,
+          signalByStratAgg,
+          delStatusAgg,
+          delByEmailAgg,
+          delByStratAgg,
+          delDailyAgg,
+          topPagesAgg,
+          devicesAgg,
+          browsersAgg,
+          osAgg,
+          locationsAgg,
+          activeVisitDocs,
+          v24hCount,
+        ] = await Promise.all([
+          mdb.collection("users").find(realUserFilter).sort({ createdAt: -1 }).toArray(),
+          mdb.collection("alert_preferences").find({}).toArray(),
+          mdb.collection("signals").find({}).sort({ timestamp: -1 }).limit(50).toArray(),
+          mdb.collection("deliveries").find(realDeliveryFilter).sort({ sentAt: -1 }).limit(50).toArray(),
+          mdb.collection("site_visits").find(realVisitFilter).sort({ createdAt: -1 }).limit(50).toArray(),
+          mdb.collection("password_resets").find({}).sort({ createdAt: -1 }).limit(20).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            {
+              $group: {
+                _id: null,
+                totalVisits: { $sum: 1 },
+                sessions: { $addToSet: "$sessionId" },
+                rawSumDur: { $sum: { $ifNull: ["$durationSeconds", 0] } },
+                cappedSumDur: {
+                  $sum: {
+                    $min: [{ $max: [{ $ifNull: ["$durationSeconds", 0] }, 0] }, 1800],
+                  },
+                },
+                maxDur: { $max: { $ifNull: ["$durationSeconds", 0] } },
+              },
+            },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: { ...realVisitFilter, createdAt: { $gte: fourteenDaysAgo } } },
+            {
+              $group: {
+                _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } },
+                visits: { $sum: 1 },
+                sessions: { $addToSet: "$sessionId" },
+              },
+            },
+            { $sort: { _id: -1 } },
+          ]).toArray(),
+          mdb.collection("signals").countDocuments({}),
+          mdb.collection("signals").countDocuments({ timestamp: { $gte: twentyFourHoursAgo } }),
+          mdb.collection("signals").aggregate([
+            { $match: { timestamp: { $gte: fourteenDaysAgo } } },
+            {
+              $group: {
+                _id: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp", timezone: "Asia/Kolkata" } },
+                signals: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: -1 } },
+          ]).toArray(),
+          mdb.collection("signals").aggregate([
+            {
+              $group: {
+                _id: { $toUpper: { $ifNull: ["$strategyId", "UNKNOWN"] } },
+                signalsCount: { $sum: 1 },
+                entryCount: { $sum: { $cond: [{ $eq: ["$signalType", "ENTRY"] }, 1, 0] } },
+                tpCount: { $sum: { $cond: [{ $eq: ["$signalType", "TAKE_PROFIT"] }, 1, 0] } },
+                slCount: { $sum: { $cond: [{ $eq: ["$signalType", "STOP_LOSS"] }, 1, 0] } },
+                exitCount: { $sum: { $cond: [{ $eq: ["$signalType", "EXIT"] }, 1, 0] } },
+                lastSignalTime: { $max: "$timestamp" },
+              },
+            },
+          ]).toArray(),
+          mdb.collection("deliveries").aggregate([
+            { $match: realDeliveryFilter },
+            { $group: { _id: { $toUpper: { $ifNull: ["$deliveryStatus", "UNKNOWN"] } }, count: { $sum: 1 } } },
+          ]).toArray(),
+          mdb.collection("deliveries").aggregate([
+            { $match: realDeliveryFilter },
+            {
+              $group: {
+                _id: { $toLower: "$recipientEmail" },
+                count: { $sum: 1 },
+                sentOrDelivered: {
+                  $sum: { $cond: [{ $in: [{ $toUpper: "$deliveryStatus" }, ["SENT", "DELIVERED"]] }, 1, 0] },
+                },
+                failed: { $sum: { $cond: [{ $eq: [{ $toUpper: "$deliveryStatus" }, "FAILED"] }, 1, 0] } },
+                lastSentAt: { $max: "$sentAt" },
+              },
+            },
+          ]).toArray(),
+          mdb.collection("deliveries").aggregate([
+            { $match: realDeliveryFilter },
+            {
+              $group: {
+                _id: { $toUpper: { $ifNull: ["$strategyId", "UNKNOWN"] } },
+                dispatchesCount: { $sum: 1 },
+              },
+            },
+          ]).toArray(),
+          mdb.collection("deliveries").aggregate([
+            { $match: { ...realDeliveryFilter, sentAt: { $gte: fourteenDaysAgo } } },
+            {
+              $group: {
+                _id: { $dateToString: { format: "%Y-%m-%d", date: "$sentAt", timezone: "Asia/Kolkata" } },
+                deliveries: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: -1 } },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            { $group: { _id: { $ifNull: ["$path", "/"] }, views: { $sum: 1 } } },
+            { $sort: { views: -1 } },
+            { $limit: 15 },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            { $group: { _id: { $toUpper: { $ifNull: ["$device", "UNKNOWN"] } }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            { $group: { _id: { $ifNull: ["$browser", "Unknown"] }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            { $group: { _id: { $ifNull: ["$os", "Unknown"] }, count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+          ]).toArray(),
+          mdb.collection("site_visits").aggregate([
+            { $match: realVisitFilter },
+            {
+              $group: {
+                _id: { country: { $ifNull: ["$country", "Unknown"] }, city: { $ifNull: ["$city", ""] } },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { count: -1 } },
+            { $limit: 15 },
+          ]).toArray(),
+          mdb.collection("site_visits").find(
+            {
+              ...realVisitFilter,
+              $or: [
+                { lastActiveAt: { $gte: fiveMinutesAgo } },
+                { createdAt: { $gte: fiveMinutesAgo } },
+              ],
+            },
+            { projection: { sessionId: 1, userEmail: 1 } }
+          ).toArray(),
+          mdb.collection("site_visits").countDocuments({ ...realVisitFilter, createdAt: { $gte: twentyFourHoursAgo } }),
+        ]);
+
+        rawUsers = uDocs.filter((u: any) => !isTestAccount(u.email, u.name));
+        rawAlertPrefs = aDocs.filter((a: any) => {
+          const em = (a.verifiedDestination || a.userEmail || "").toLowerCase();
+          return !em || !isTestAccount(em);
+        });
+        recentSignals = sRecent;
+        recentDeliveries = dRecent;
+        recentVisits = vRecent;
+        rawPasswordResets = pDocs.filter((p: any) => !isTestAccount(p.email));
+
+        const va = visitAgg[0];
+        totalPageViews = va?.totalVisits || 0;
+        uniqueSessions = Array.isArray(va?.sessions) ? va.sessions.filter(Boolean).length : 0;
+        rawAvgSessionDurationSeconds = uniqueSessions > 0 ? Math.round((va?.rawSumDur || 0) / uniqueSessions) : 0;
+        engagedAvgSessionDurationSeconds = uniqueSessions > 0 ? Math.round((va?.cappedSumDur || 0) / uniqueSessions) : 0;
+        maxVisitDurationSeconds = Math.round(va?.maxDur || 0);
+        visitsLast24h = v24hCount;
+
+        const activeSessionsSet = new Set<string>();
+        activeVisitDocs.forEach((v: any) => {
+          if (v.sessionId) activeSessionsSet.add(v.sessionId);
+          if (v.userEmail) activeEmailsSet.add(v.userEmail.toLowerCase());
+        });
+        activeSessionsNow = activeSessionsSet.size;
+
+        totalSignalsCount = signalTotal;
+        signalsLast24h = signal24h;
+
+        delStatusAgg.forEach((row: any) => {
+          const k = String(row._id || "UNKNOWN").toUpperCase();
+          deliveryStatusCounts[k] = (deliveryStatusCounts[k] || 0) + row.count;
+          totalDeliveriesCount += row.count;
+        });
+
+        delByEmailAgg.forEach((row: any) => {
+          if (row._id) {
+            deliveryCountByEmail.set(row._id, {
+              count: row.count,
+              sentOrDelivered: row.sentOrDelivered,
+              failed: row.failed,
+              lastSentAt: row.lastSentAt ? new Date(row.lastSentAt) : undefined,
+            });
+          }
+        });
+
+        const stratMap = new Map<string, {
+          signalsCount: number;
+          entryCount: number;
+          tpCount: number;
+          slCount: number;
+          exitCount: number;
+          dispatchesCount: number;
+          lastSignalTime?: Date;
+        }>();
+
+        signalByStratAgg.forEach((row: any) => {
+          stratMap.set(row._id, {
+            signalsCount: row.signalsCount || 0,
+            entryCount: row.entryCount || 0,
+            tpCount: row.tpCount || 0,
+            slCount: row.slCount || 0,
+            exitCount: row.exitCount || 0,
+            dispatchesCount: 0,
+            lastSignalTime: row.lastSignalTime ? new Date(row.lastSignalTime) : undefined,
+          });
+        });
+
+        delByStratAgg.forEach((row: any) => {
+          signalDispatchMap.set(row._id, row.dispatchesCount || 0);
+          const cur = stratMap.get(row._id) || {
+            signalsCount: 0,
+            entryCount: 0,
+            tpCount: 0,
+            slCount: 0,
+            exitCount: 0,
+            dispatchesCount: 0,
+          };
+          cur.dispatchesCount = row.dispatchesCount || 0;
+          stratMap.set(row._id, cur);
+        });
+
+        strategyTelemetry = Array.from(stratMap.entries())
+          .map(([strategyId, stat]) => ({
+            strategyId,
+            strategyName: strategyNameMap.get(strategyId) || strategyId,
+            signalsCount: stat.signalsCount,
+            entryCount: stat.entryCount,
+            tpCount: stat.tpCount,
+            slCount: stat.slCount,
+            exitCount: stat.exitCount,
+            dispatchesCount: stat.dispatchesCount,
+            lastSignalTime: stat.lastSignalTime ? stat.lastSignalTime.toISOString() : undefined,
+            lastSignalTimeFormatted: formatTimestamp(stat.lastSignalTime),
+          }))
+          .sort((a, b) => b.signalsCount - a.signalsCount || b.dispatchesCount - a.dispatchesCount);
+
+        // Merge real daily activity for the last 14 IST dates (only real DB rows)
+        const dailyMap = new Map<string, { visits: number; uniqueSessions: number; signals: number; deliveries: number }>();
+        const ensureDay = (d: string) => {
+          let row = dailyMap.get(d);
+          if (!row) {
+            row = { visits: 0, uniqueSessions: 0, signals: 0, deliveries: 0 };
+            dailyMap.set(d, row);
+          }
+          return row;
+        };
+        visitDailyAgg.forEach((r: any) => {
+          const row = ensureDay(r._id);
+          row.visits = r.visits || 0;
+          row.uniqueSessions = Array.isArray(r.sessions) ? r.sessions.filter(Boolean).length : 0;
+        });
+        signalDailyAgg.forEach((r: any) => {
+          ensureDay(r._id).signals = r.signals || 0;
+        });
+        delDailyAgg.forEach((r: any) => {
+          ensureDay(r._id).deliveries = r.deliveries || 0;
+        });
+        dailyActivity = Array.from(dailyMap.entries())
+          .map(([date, val]) => ({ date, ...val }))
+          .sort((a, b) => b.date.localeCompare(a.date));
+
+        topPages = topPagesAgg.map((r: any) => ({
+          path: r._id,
+          views: r.views,
+          percentage: totalPageViews > 0 ? Math.round((r.views / totalPageViews) * 1000) / 10 : 0,
+        }));
+        devicesBreakdown = devicesAgg.map((r: any) => ({
+          device: r._id,
+          count: r.count,
+          percentage: totalPageViews > 0 ? Math.round((r.count / totalPageViews) * 1000) / 10 : 0,
+        }));
+        browsersBreakdown = browsersAgg.map((r: any) => ({
+          browser: r._id,
+          count: r.count,
+          percentage: totalPageViews > 0 ? Math.round((r.count / totalPageViews) * 1000) / 10 : 0,
+        }));
+        osBreakdown = osAgg.map((r: any) => ({
+          os: r._id,
+          count: r.count,
+          percentage: totalPageViews > 0 ? Math.round((r.count / totalPageViews) * 1000) / 10 : 0,
+        }));
+        locationsBreakdown = locationsAgg.map((r: any) => ({
+          country: r._id.country,
+          city: r._id.city || undefined,
+          count: r.count,
+        }));
+      } catch (e) {
+        console.warn("[MongoDB] getAnalyticsOverview aggregation error:", e);
       }
-    });
+    } else {
+      // Minimal in-memory fallback (only when MongoDB is unreachable)
+      rawUsers = Array.from(globalStore.users.values() as Iterable<any>).filter((u: any) => !isTestAccount(u.email, u.name));
+      rawAlertPrefs = Array.from(globalStore.alerts.values() as Iterable<any>);
+      recentSignals = Array.from(globalStore.signals.values() as Iterable<any>);
+      recentDeliveries = Array.from(globalStore.deliveries.values() as Iterable<any>).filter((d: any) => !isTestAccount(d.recipientEmail));
+      recentVisits = Array.from(globalStore.siteVisits.values() as Iterable<any>).filter((v: any) => !v.userEmail || !isTestAccount(v.userEmail));
+      totalPageViews = recentVisits.length;
+      uniqueSessions = new Set(recentVisits.map((v: any) => v.sessionId).filter(Boolean)).size;
+      const activeSess = new Set<string>();
+      recentVisits.forEach((v: any) => {
+        const last = new Date(v.lastActiveAt || v.createdAt);
+        if (last >= fiveMinutesAgo) {
+          if (v.sessionId) activeSess.add(v.sessionId);
+          if (v.userEmail) activeEmailsSet.add(v.userEmail.toLowerCase());
+        }
+      });
+      activeSessionsNow = activeSess.size;
+      totalSignalsCount = recentSignals.length;
+      totalDeliveriesCount = recentDeliveries.length;
+      recentDeliveries.forEach((d: any) => {
+        const k = String(d.deliveryStatus || "UNKNOWN").toUpperCase();
+        deliveryStatusCounts[k] = (deliveryStatusCounts[k] || 0) + 1;
+      });
+    }
 
-    // Total page views & unique sessions
-    const totalPageViews = rawVisits.length;
-    const uniqueSessions = new Set(rawVisits.map((v) => v.sessionId)).size;
-    const totalDurationSeconds = rawVisits.reduce((acc, v) => acc + (Number(v.durationSeconds) || 0), 0);
-    const avgSessionDurationSeconds = totalPageViews > 0 ? Math.round(totalDurationSeconds / Math.max(1, uniqueSessions)) : 0;
+    // Real delivery success rate: SENT + DELIVERED counts as delivered!
+    const successfulDeliveries = (deliveryStatusCounts.SENT || 0) + (deliveryStatusCounts.DELIVERED || 0);
+    const failedDeliveries = deliveryStatusCounts.FAILED || 0;
+    const pendingDeliveries = deliveryStatusCounts.PENDING || 0;
+    const deliverySuccessRate =
+      totalDeliveriesCount > 0 ? Math.round((successfulDeliveries / totalDeliveriesCount) * 1000) / 10 : null;
 
-    // Delivery stats
-    const totalDeliveries = rawDeliveries.length;
-    const successfulDeliveries = rawDeliveries.filter((d) => d.deliveryStatus === "SENT").length;
-    const deliverySuccessRate = totalDeliveries > 0 ? Math.round((successfulDeliveries / totalDeliveries) * 1000) / 10 : 100.0;
+    // Registered Users Directory (exact real records)
+    const userById = new Map<string, any>();
+    const formattedUsers = rawUsers
+      .map((u: any) => {
+        const id = u.id || u._id?.toString();
+        const email = (u.email || "").toLowerCase().trim();
+        if (id) userById.set(id, { id, name: u.name, email });
+        const isOnline = activeEmailsSet.has(email);
+        const deliveryInfo = deliveryCountByEmail.get(email);
+        const created = u.createdAt ? new Date(u.createdAt) : null;
 
-    // Deliveries mapped per recipient email
-    const deliveryCountByEmail = new Map<string, { count: number; lastSentAt?: Date }>();
-    rawDeliveries.forEach((d) => {
-      const email = (d.recipientEmail || "").trim().toLowerCase();
-      if (!email) return;
-      const existing = deliveryCountByEmail.get(email) || { count: 0 };
-      existing.count++;
-      const sent = d.sentAt ? new Date(d.sentAt) : undefined;
-      if (sent && (!existing.lastSentAt || sent > existing.lastSentAt)) {
-        existing.lastSentAt = sent;
-      }
-      deliveryCountByEmail.set(email, existing);
-    });
+        return {
+          id,
+          name: u.name || email.split("@")[0],
+          email,
+          role: u.role || "CUSTOMER",
+          accountStatus: u.accountStatus || "ACTIVE",
+          emailVerified: Boolean(u.emailVerified),
+          testEmailSent: Boolean(u.testEmailSent || (u.testEmailSentCount && u.testEmailSentCount > 0)),
+          testEmailSentCount: Number(u.testEmailSentCount || (u.testEmailSent ? 1 : 0)),
+          totalAlertsReceived: deliveryInfo ? deliveryInfo.count : 0,
+          createdAt: created ? created.toISOString() : "",
+          createdAtFormatted: formatTimestamp(created),
+          isOnlineNow: isOnline,
+          lastSeenAt: isOnline ? now.toISOString() : undefined,
+        };
+      })
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-    // Strategy breakdown
-    const strategyStatsMap = new Map<string, { signalsCount: number; dispatchesCount: number; lastSignalTime?: Date }>();
-    rawSignals.forEach((s) => {
-      const sid = (s.strategyId || "PS-01").toUpperCase();
-      const cur = strategyStatsMap.get(sid) || { signalsCount: 0, dispatchesCount: 0 };
-      cur.signalsCount++;
-      const sigTime = s.timestamp ? new Date(s.timestamp) : undefined;
-      if (sigTime && (!cur.lastSignalTime || sigTime > cur.lastSignalTime)) {
-        cur.lastSignalTime = sigTime;
-      }
-      strategyStatsMap.set(sid, cur);
-    });
+    // Real Alert Receivers — strictly from actual alert_preferences (NO fake fabrication!)
+    const SUPPRESSED_TRADE_ALERT_EMAILS = new Set([
+      "sameetpisal@gmail.com",
+      "admin@elvariscapital.in",
+      "trader@elvariscapital.in",
+    ]);
 
-    rawDeliveries.forEach((d) => {
-      const sid = (d.strategyId || "PS-01").toUpperCase();
-      const cur = strategyStatsMap.get(sid) || { signalsCount: 0, dispatchesCount: 0 };
-      cur.dispatchesCount++;
-      strategyStatsMap.set(sid, cur);
-    });
-
-    const strategyTelemetry = Array.from(strategyStatsMap.entries()).map(([strategyId, stat]) => ({
-      strategyId,
-      strategyName: strategyNameMap.get(strategyId) || strategyId,
-      signalsCount: stat.signalsCount,
-      dispatchesCount: stat.dispatchesCount,
-      lastSignalTime: stat.lastSignalTime ? stat.lastSignalTime.toISOString() : undefined,
-      lastSignalTimeFormatted: formatTimestamp(stat.lastSignalTime),
-    })).sort((a, b) => b.dispatchesCount - a.dispatchesCount);
-
-    // 3. Registered Users Directory (Exact down to the second)
-    const formattedUsers = rawUsers.map((u: any) => {
-      const email = (u.email || "").toLowerCase().trim();
-      const isOnline = activeEmails.has(email);
-      const deliveryInfo = deliveryCountByEmail.get(email);
-      const created = u.createdAt ? new Date(u.createdAt) : new Date("2026-01-01");
-
-      return {
-        id: u.id || u._id?.toString(),
-        name: u.name || email.split("@")[0],
-        email,
-        role: u.role || "CUSTOMER",
-        accountStatus: u.accountStatus || "ACTIVE",
-        emailVerified: Boolean(u.emailVerified ?? true),
-        testEmailSent: Boolean(u.testEmailSent || (u.testEmailSentCount && u.testEmailSentCount > 0)),
-        testEmailSentCount: Number(u.testEmailSentCount || (u.testEmailSent ? 1 : 0)),
-        totalAlertsReceived: deliveryInfo ? deliveryInfo.count : 0,
-        createdAt: created.toISOString(),
-        createdAtFormatted: formatTimestamp(created),
-        isOnlineNow: isOnline,
-        lastSeenAt: isOnline ? now.toISOString() : undefined,
-      };
-    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-    // 4. Alert Receivers Directory
-    // Group alert preferences by user/email
     const alertReceiverMap = new Map<string, {
       userId: string;
       userName: string;
       userEmail: string;
       verifiedDestination: string;
-      enabled: boolean;
+      enabledStrategies: Set<string>;
+      disabledStrategies: Set<string>;
+      explicitAllDisabled: boolean;
       alertTypes: Set<string>;
-      strategiesList: Set<string>;
     }>();
 
     rawAlertPrefs.forEach((ap: any) => {
-      const email = (ap.verifiedDestination || ap.userId || "").toLowerCase().trim();
+      const userObj = ap.userId ? userById.get(ap.userId) : undefined;
+      const email = (ap.verifiedDestination || ap.userEmail || userObj?.email || "").toLowerCase().trim();
       if (!email || !email.includes("@")) return;
+      if (isTestAccount(email)) return;
+
       const existing = alertReceiverMap.get(email) || {
         userId: ap.userId || email,
-        userName: email.split("@")[0],
-        userEmail: email,
-        verifiedDestination: ap.verifiedDestination || email,
-        enabled: ap.enabled !== false,
+        userName: userObj?.name || email.split("@")[0],
+        userEmail: userObj?.email || email,
+        verifiedDestination: email,
+        enabledStrategies: new Set<string>(),
+        disabledStrategies: new Set<string>(),
+        explicitAllDisabled: false,
         alertTypes: new Set<string>(),
-        strategiesList: new Set<string>(),
       };
-      if (ap.enabled) existing.enabled = true;
-      if (ap.strategyId) existing.strategiesList.add(ap.strategyId.toUpperCase());
+
+      const stratId = (ap.strategyId || "").toUpperCase();
+      if (ap.enabled === true && stratId) {
+        existing.enabledStrategies.add(stratId);
+      } else if (ap.enabled === false && stratId) {
+        if (stratId === "ALL") existing.explicitAllDisabled = true;
+        else existing.disabledStrategies.add(stratId);
+      }
       if (Array.isArray(ap.alertTypes)) {
         ap.alertTypes.forEach((t: string) => existing.alertTypes.add(t));
       }
       alertReceiverMap.set(email, existing);
     });
 
-    // Also ensure all users who received actual deliveries are accounted for
-    for (const [email, info] of deliveryCountByEmail.entries()) {
-      if (!alertReceiverMap.has(email) && email.includes("@")) {
-        alertReceiverMap.set(email, {
-          userId: email,
-          userName: email.split("@")[0],
-          userEmail: email,
-          verifiedDestination: email,
-          enabled: true,
-          alertTypes: new Set(["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"]),
-          strategiesList: new Set(["PS-01", "PS-02", "PS-03"]),
-        });
-      }
-    }
+    const formattedAlertReceivers = Array.from(alertReceiverMap.values())
+      .map((ar) => {
+        const suppressed = SUPPRESSED_TRADE_ALERT_EMAILS.has(ar.verifiedDestination.toLowerCase());
+        const activeList = suppressed || ar.explicitAllDisabled
+          ? []
+          : Array.from(ar.enabledStrategies).filter((s) => !ar.disabledStrategies.has(s));
+        const isEnabled = activeList.length > 0;
+        const deliveryInfo = deliveryCountByEmail.get(ar.verifiedDestination.toLowerCase());
 
-    const formattedAlertReceivers = Array.from(alertReceiverMap.values()).map((ar) => {
-      const deliveryInfo = deliveryCountByEmail.get(ar.userEmail.toLowerCase());
-      const strategiesArr = Array.from(ar.strategiesList);
-      if (strategiesArr.length === 0) strategiesArr.push("PS-01", "PS-02", "PS-03");
+        return {
+          id: `alt_rcv_${ar.verifiedDestination}`,
+          userId: ar.userId,
+          userName: ar.userName,
+          userEmail: ar.userEmail,
+          verifiedDestination: ar.verifiedDestination,
+          enabled: isEnabled,
+          suppressed,
+          alertTypes: Array.from(ar.alertTypes),
+          strategiesCount: activeList.length,
+          strategiesList: activeList,
+          totalAlertsReceived: deliveryInfo ? deliveryInfo.count : 0,
+          lastAlertReceivedAt: deliveryInfo?.lastSentAt ? deliveryInfo.lastSentAt.toISOString() : undefined,
+          lastAlertReceivedAtFormatted: formatTimestamp(deliveryInfo?.lastSentAt),
+        };
+      })
+      .sort((a, b) => Number(b.enabled) - Number(a.enabled) || b.totalAlertsReceived - a.totalAlertsReceived);
 
-      return {
-        id: `alt_rcv_${ar.userEmail}`,
-        userId: ar.userId,
-        userName: ar.userName,
-        userEmail: ar.userEmail,
-        verifiedDestination: ar.verifiedDestination,
-        enabled: ar.enabled,
-        alertTypes: ar.alertTypes.size > 0 ? Array.from(ar.alertTypes) : ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"],
-        strategiesCount: strategiesArr.length,
-        strategiesList: strategiesArr,
-        totalAlertsReceived: deliveryInfo ? deliveryInfo.count : 0,
-        lastAlertReceivedAt: deliveryInfo?.lastSentAt ? deliveryInfo.lastSentAt.toISOString() : undefined,
-        lastAlertReceivedAtFormatted: formatTimestamp(deliveryInfo?.lastSentAt),
-      };
-    }).sort((a, b) => b.totalAlertsReceived - a.totalAlertsReceived);
+    const activeAlertReceiversCount = formattedAlertReceivers.filter((r) => r.enabled).length;
 
-    // 5. Traffic Breakdown (Top Pages, Devices, Browsers, Locations)
-    const pageViewCounts = new Map<string, number>();
-    const deviceCounts = new Map<string, number>();
-    const browserCounts = new Map<string, number>();
-    const osCounts = new Map<string, number>();
-    const locationCounts = new Map<string, { country: string; city?: string; count: number }>();
-
-    rawVisits.forEach((v) => {
-      const p = v.path || "/";
-      pageViewCounts.set(p, (pageViewCounts.get(p) || 0) + 1);
-
-      const d = (v.device || "DESKTOP").toUpperCase();
-      deviceCounts.set(d, (deviceCounts.get(d) || 0) + 1);
-
-      const b = v.browser || "Chrome";
-      browserCounts.set(b, (browserCounts.get(b) || 0) + 1);
-
-      const os = v.os || "Windows";
-      osCounts.set(os, (osCounts.get(os) || 0) + 1);
-
-      const c = v.country || "IN";
-      const key = `${c}:${v.city || ""}`;
-      const loc = locationCounts.get(key) || { country: c, city: v.city, count: 0 };
-      loc.count++;
-      locationCounts.set(key, loc);
-    });
-
-    const topPages = Array.from(pageViewCounts.entries())
-      .map(([path, views]) => ({
-        path,
-        views,
-        percentage: totalPageViews > 0 ? Math.round((views / totalPageViews) * 100) : 0,
-      }))
-      .sort((a, b) => b.views - a.views);
-
-    const devicesBreakdown = Array.from(deviceCounts.entries())
-      .map(([device, count]) => ({
-        device,
-        count,
-        percentage: totalPageViews > 0 ? Math.round((count / totalPageViews) * 100) : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    const browsersBreakdown = Array.from(browserCounts.entries())
-      .map(([browser, count]) => ({
-        browser,
-        count,
-        percentage: totalPageViews > 0 ? Math.round((count / totalPageViews) * 100) : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    const osBreakdown = Array.from(osCounts.entries())
-      .map(([os, count]) => ({
-        os,
-        count,
-        percentage: totalPageViews > 0 ? Math.round((count / totalPageViews) * 100) : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
-
-    const locationsBreakdown = Array.from(locationCounts.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
-
-    // 6. Minute-by-Minute Activity Feed (Last 100 events down to the second)
+    // Real Minute-by-Minute Activity Feed (most recent real events)
     const rawEvents: Array<{
       id: string;
       date: Date;
-      type: "PAGE_VIEW" | "SESSION_HEARTBEAT" | "USER_REGISTER" | "SIGNAL_GENERATED" | "ALERT_DELIVERED" | "PASSWORD_RESET";
+      type: "PAGE_VIEW" | "USER_REGISTER" | "SIGNAL_GENERATED" | "ALERT_DELIVERED" | "PASSWORD_RESET";
       title: string;
       description: string;
       actor?: string;
       badgeColor: "lime" | "cyan" | "amber" | "rose" | "purple";
     }> = [];
 
-    // Add recent user registrations
-    rawUsers.slice(0, 30).forEach((u) => {
-      const created = u.createdAt ? new Date(u.createdAt) : new Date();
+    rawUsers.slice(0, 25).forEach((u) => {
+      if (!u.createdAt) return;
       rawEvents.push({
-        id: `evt_reg_${u.id || Math.random()}`,
-        date: created,
+        id: `evt_reg_${u.id || u._id}`,
+        date: new Date(u.createdAt),
         type: "USER_REGISTER",
         title: "Trader Registered",
-        description: `Account initialized for ${u.email} (${u.role || "CUSTOMER"}). 100% Free Open Platform access granted.`,
+        description: `${u.email} (${u.role || "CUSTOMER"})`,
         actor: u.email,
         badgeColor: "lime",
       });
     });
 
-    // Add recent signals
-    rawSignals.slice(0, 30).forEach((s) => {
-      const sigDate = s.timestamp ? new Date(s.timestamp) : new Date();
+    recentSignals.slice(0, 35).forEach((s) => {
+      const sigDate = s.timestamp ? new Date(s.timestamp) : null;
+      if (!sigDate) return;
       const stratName = strategyNameMap.get(s.strategyId?.toUpperCase()) || s.strategyId;
       rawEvents.push({
         id: `evt_sig_${s.id}`,
         date: sigDate,
         type: "SIGNAL_GENERATED",
-        title: `VPS Signal: ${s.strategyId} ${s.direction} ${s.instrument}`,
-        description: `${stratName} ${s.timeframe} ${s.signalType} order triggered @ ${s.entryPrice ? s.entryPrice.toFixed(2) : "Market"}. Stop Loss: ${s.stopLoss || "Dynamic"}, Target: ${s.targetPrice || "Open"}. Provenance: ${s.signalProvenance || "VPS_ENGINE"}.`,
-        actor: "Quant VPS Engine",
+        title: `${s.strategyId} · ${s.direction} ${s.signalType}`,
+        description: `${stratName} (${s.instrument} ${s.timeframe}) @ ${typeof s.entryPrice === "number" ? s.entryPrice.toFixed(2) : "—"} · SL ${s.stopLoss ?? "—"} · TP ${s.targetPrice ?? "—"}`,
+        actor: s.signalProvenance || "VPS_ENGINE",
         badgeColor: s.direction === "LONG" ? "lime" : "rose",
       });
     });
 
-    // Add recent deliveries
-    rawDeliveries.slice(0, 30).forEach((d) => {
-      const sentDate = d.sentAt ? new Date(d.sentAt) : new Date();
+    recentDeliveries.slice(0, 35).forEach((d) => {
+      const sentDate = d.sentAt ? new Date(d.sentAt) : null;
+      if (!sentDate) return;
       rawEvents.push({
         id: `evt_del_${d.id}`,
         date: sentDate,
         type: "ALERT_DELIVERED",
-        title: `Alert Dispatched: ${d.strategyId || "SIGNAL"} to ${d.recipientEmail}`,
-        description: `Instant institutional signal alert delivered via Resend SMTP engine to verified inbox ${d.recipientEmail}. Delivery status: ${d.deliveryStatus}.`,
+        title: `Email ${d.deliveryStatus}: ${d.strategyId || "SIGNAL"}`,
+        description: `Recipient: ${d.recipientEmail} · ${d.instrument || ""} ${d.direction || ""}`.trim(),
         actor: d.recipientEmail,
         badgeColor: "cyan",
       });
     });
 
-    // Add recent page visits
-    rawVisits.slice(0, 30).forEach((v) => {
-      const visitDate = v.createdAt ? new Date(v.createdAt) : new Date();
+    recentVisits.slice(0, 35).forEach((v) => {
+      const visitDate = v.createdAt ? new Date(v.createdAt) : null;
+      if (!visitDate) return;
       rawEvents.push({
         id: `evt_vst_${v.id}`,
         date: visitDate,
         type: "PAGE_VIEW",
-        title: `Page Visit: ${v.path}`,
-        description: `Terminal visitor accessed ${v.path} via ${v.device || "Desktop"} (${v.browser || "Browser"} on ${v.os || "OS"}). Location: ${v.city ? `${v.city}, ` : ""}${v.country || "IN"}. Active duration: ${formatDuration(v.durationSeconds || 1)}.`,
-        actor: v.userEmail || `Visitor (${v.sessionId?.substring(0, 10) || "Anon"})`,
+        title: `Visit: ${v.path || "/"}`,
+        description: `${v.device || "Unknown"} · ${v.browser || "Unknown"} · ${v.os || "Unknown"} · ${v.city ? `${v.city}, ` : ""}${v.country || "Unknown"} · ${formatDuration(v.durationSeconds || 0)}`,
+        actor: v.userEmail || (v.sessionId ? `Session ${v.sessionId.slice(0, 8)}` : "Anonymous"),
         badgeColor: "purple",
       });
     });
 
-    // Add password reset events if any
     rawPasswordResets.slice(0, 10).forEach((p) => {
-      const resetDate = p.createdAt ? new Date(p.createdAt) : new Date();
+      const resetDate = p.createdAt ? new Date(p.createdAt) : null;
+      if (!resetDate) return;
       rawEvents.push({
         id: `evt_pwd_${p.id}`,
         date: resetDate,
         type: "PASSWORD_RESET",
-        title: `OTP Code Generated`,
-        description: `Password recovery verification code dispatched to ${p.email}. Attempts: ${p.attempts || 0}/5. Used: ${p.used ? "Yes" : "No"}.`,
+        title: "Password Reset OTP",
+        description: `${p.email} · Attempts: ${p.attempts || 0}/5 · Used: ${p.used ? "Yes" : "No"}`,
         actor: p.email,
         badgeColor: "amber",
       });
     });
 
-    // Sort descending chronologically
     rawEvents.sort((a, b) => b.date.getTime() - a.date.getTime());
 
     const minuteActivityFeed = rawEvents.slice(0, 100).map((e) => ({
@@ -3505,19 +3742,29 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       summary: {
         totalPageViews,
         uniqueSessions,
-        activeUsersNow: Math.max(1, activeSessions.size),
-        avgSessionDurationSeconds,
-        avgSessionDurationFormatted: formatDuration(avgSessionDurationSeconds),
+        visitsLast24h,
+        activeUsersNow: activeSessionsNow,
+        avgSessionDurationSeconds: engagedAvgSessionDurationSeconds,
+        avgSessionDurationFormatted: formatDuration(engagedAvgSessionDurationSeconds),
+        rawAvgSessionDurationSeconds,
+        rawAvgSessionDurationFormatted: formatDuration(rawAvgSessionDurationSeconds),
+        maxVisitDurationFormatted: formatDuration(maxVisitDurationSeconds),
         totalRegisteredUsers: rawUsers.length,
-        totalAlertReceivers: formattedAlertReceivers.length,
-        totalSignalsSent: rawSignals.length,
-        totalDeliveries,
+        totalAlertReceivers: activeAlertReceiversCount,
+        totalAlertRecords: formattedAlertReceivers.length,
+        totalSignalsSent: totalSignalsCount,
+        signalsLast24h,
+        totalDeliveries: totalDeliveriesCount,
+        deliveredCount: successfulDeliveries,
+        pendingDeliveries,
+        failedDeliveries,
+        deliveryStatusCounts,
         deliverySuccessRate,
-        databaseStatus: mdb ? "MongoDB Atlas (100% Operational)" : "MongoDB (Resilient In-Memory Fallback)",
-        vpsStatus: "Quant VPS Pipeline Connected",
+        databaseStatus: mdb ? "MongoDB Atlas" : "In-Memory Fallback",
         lastHeartbeatTime: now.toISOString(),
         lastHeartbeatTimeFormatted: formatTimestamp(now),
       },
+      dailyActivity,
       traffic: {
         topPages,
         devices: devicesBreakdown,
@@ -3528,10 +3775,10 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       registeredUsers: formattedUsers,
       alertReceivers: formattedAlertReceivers,
       signalsTelemetry: {
-        totalSignals: rawSignals.length,
-        totalDispatches: totalDeliveries,
+        totalSignals: totalSignalsCount,
+        totalDispatches: totalDeliveriesCount,
         byStrategy: strategyTelemetry,
-        recentSignals: rawSignals.slice(0, 20).map((s: any) => ({
+        recentSignals: recentSignals.slice(0, 40).map((s: any) => ({
           id: s.id,
           strategyId: s.strategyId,
           strategyName: strategyNameMap.get(s.strategyId?.toUpperCase()) || s.strategyId,
@@ -3542,21 +3789,21 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
           entryPrice: s.entryPrice,
           stopLoss: s.stopLoss,
           targetPrice: s.targetPrice,
-          timestamp: s.timestamp ? new Date(s.timestamp).toISOString() : new Date().toISOString(),
+          timestamp: s.timestamp ? new Date(s.timestamp).toISOString() : "",
           timestampFormatted: formatTimestamp(s.timestamp),
-          sourceProvenance: s.signalProvenance || "VPS_ENGINE",
-          dispatchedCount: strategyStatsMap.get(s.strategyId?.toUpperCase())?.dispatchesCount || 0,
+          sourceProvenance: s.signalProvenance || "UNKNOWN",
+          dispatchedCount: signalDispatchMap.get(s.strategyId?.toUpperCase()) || 0,
         })),
-        recentDeliveries: rawDeliveries.slice(0, 20).map((d: any) => ({
+        recentDeliveries: recentDeliveries.slice(0, 40).map((d: any) => ({
           id: d.id,
           signalId: d.signalId,
           recipientEmail: d.recipientEmail,
           strategyId: d.strategyId,
           strategyName: d.strategyName || strategyNameMap.get(d.strategyId?.toUpperCase()) || d.strategyId,
-          instrument: d.instrument || "XAUUSD",
-          direction: d.direction || "LONG",
-          deliveryStatus: d.deliveryStatus || "SENT",
-          sentAt: d.sentAt ? new Date(d.sentAt).toISOString() : new Date().toISOString(),
+          instrument: d.instrument || "—",
+          direction: d.direction || "—",
+          deliveryStatus: d.deliveryStatus || "UNKNOWN",
+          sentAt: d.sentAt ? new Date(d.sentAt).toISOString() : "",
           sentAtFormatted: formatTimestamp(d.sentAt),
         })),
       },

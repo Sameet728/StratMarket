@@ -8,19 +8,35 @@ interface AnalyticsData {
   summary: {
     totalPageViews: number;
     uniqueSessions: number;
+    visitsLast24h: number;
     activeUsersNow: number;
     avgSessionDurationSeconds: number;
     avgSessionDurationFormatted: string;
+    rawAvgSessionDurationSeconds: number;
+    rawAvgSessionDurationFormatted: string;
+    maxVisitDurationFormatted: string;
     totalRegisteredUsers: number;
     totalAlertReceivers: number;
+    totalAlertRecords: number;
     totalSignalsSent: number;
+    signalsLast24h: number;
     totalDeliveries: number;
-    deliverySuccessRate: number;
+    deliveredCount: number;
+    pendingDeliveries: number;
+    failedDeliveries: number;
+    deliveryStatusCounts: Record<string, number>;
+    deliverySuccessRate: number | null;
     databaseStatus: string;
-    vpsStatus: string;
     lastHeartbeatTime: string;
     lastHeartbeatTimeFormatted: string;
   };
+  dailyActivity: Array<{
+    date: string;
+    visits: number;
+    uniqueSessions: number;
+    signals: number;
+    deliveries: number;
+  }>;
   traffic: {
     topPages: Array<{ path: string; views: number; percentage: number }>;
     devices: Array<{ device: string; count: number; percentage: number }>;
@@ -50,6 +66,7 @@ interface AnalyticsData {
     userEmail: string;
     verifiedDestination: string;
     enabled: boolean;
+    suppressed?: boolean;
     alertTypes: string[];
     strategiesCount: number;
     strategiesList: string[];
@@ -64,6 +81,10 @@ interface AnalyticsData {
       strategyId: string;
       strategyName: string;
       signalsCount: number;
+      entryCount: number;
+      tpCount: number;
+      slCount: number;
+      exitCount: number;
       dispatchesCount: number;
       lastSignalTime?: string;
       lastSignalTimeFormatted?: string;
@@ -606,84 +627,94 @@ export function AnalyticsClient() {
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>TOTAL SITE VISITS</span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>{data.summary.uniqueSessions} unique</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>{data.summary.uniqueSessions.toLocaleString()} unique</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
             {data.summary.totalPageViews.toLocaleString()}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Page visits &amp; terminal views</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Last 24h: {data.summary.visitsLast24h.toLocaleString()} visits</div>
         </div>
 
         {/* Avg Dwell Time on Site */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>AVG TIME ON SITE</span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--lime)" }}>Live Heartbeat</span>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>ENGAGED AVG TIME</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>30m cap</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
             {data.summary.avgSessionDurationFormatted}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Per visitor session duration</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>
+            Raw avg: {data.summary.rawAvgSessionDurationFormatted} · Max: {data.summary.maxVisitDurationFormatted}
+          </div>
         </div>
 
         {/* Registered Users */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>REGISTERED TRADERS</span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--lime)" }}>MongoDB Atlas</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>{data.summary.databaseStatus}</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
             {data.summary.totalRegisteredUsers}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>100% Free Open Platform access</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Verified real accounts (tests excluded)</div>
         </div>
 
         {/* Alert Receivers */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>ACTIVE ALERT INBOXES</span>
-            <span className="mono" style={{ fontSize: "11px", color: "#38bdf8" }}>Resend SMTP</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>Opt-in only</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
             {data.summary.totalAlertReceivers}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Receiving live signals (PS-01/02/03)</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>
+            Active of {data.summary.totalAlertRecords} total alert records
+          </div>
         </div>
 
         {/* Signals Sent */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>SIGNALS INGESTED</span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--lime)" }}>Quant VPS</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>Uncapped</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
-            {data.summary.totalSignalsSent}
+            {data.summary.totalSignalsSent.toLocaleString()}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Tick-verified VPS executions</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Last 24h: {data.summary.signalsLast24h.toLocaleString()} signals</div>
         </div>
 
         {/* Total Deliveries Sent */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
             <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>EMAILS DISPATCHED</span>
-            <span className="mono" style={{ fontSize: "11px", color: "#38bdf8" }}>Deliveries</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>All time</span>
           </div>
           <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
             {data.summary.totalDeliveries.toLocaleString()}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Dispatched to trader inboxes</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>
+            {data.summary.deliveredCount.toLocaleString()} sent/delivered · {data.summary.pendingDeliveries} pending · {data.summary.failedDeliveries} failed
+          </div>
         </div>
 
-        {/* Delivery SLA */}
+        {/* Delivery Rate (Real) */}
         <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "18px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>DELIVERY SLA</span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--lime)" }}>100.0% SLA</span>
+            <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--mut)", letterSpacing: "0.02em" }}>DELIVERY RATE</span>
+            <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>
+              {data.summary.failedDeliveries} failed
+            </span>
           </div>
-          <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "var(--lime)", lineHeight: 1.1 }}>
-            {data.summary.deliverySuccessRate.toFixed(1)}%
+          <div className="mono" style={{ fontSize: "28px", fontWeight: 800, color: "#ffffff", lineHeight: 1.1 }}>
+            {data.summary.deliverySuccessRate !== null ? `${data.summary.deliverySuccessRate.toFixed(1)}%` : "—"}
           </div>
-          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>Institutional delivery reliability</div>
+          <div style={{ fontSize: "11px", color: "var(--mut)", marginTop: "6px" }}>
+            Includes SENT + DELIVERED statuses
+          </div>
         </div>
       </div>
 
@@ -1232,23 +1263,27 @@ export function AnalyticsClient() {
                     </td>
                     <td style={{ padding: "12px 16px" }}>
                       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                        {ar.strategiesList.map((sid) => (
-                          <span
-                            key={sid}
-                            className="mono"
-                            style={{
-                              padding: "2px 7px",
-                              borderRadius: "4px",
-                              fontSize: "11px",
-                              fontWeight: 700,
-                              background: "rgba(255, 255, 255, 0.05)",
-                              color: "var(--lime)",
-                              border: "1px solid rgba(255, 255, 255, 0.11)",
-                            }}
-                          >
-                            {sid}
-                          </span>
-                        ))}
+                        {ar.strategiesList.length === 0 ? (
+                          <span style={{ fontSize: "11px", color: "var(--mut)" }}>None</span>
+                        ) : (
+                          ar.strategiesList.map((sid) => (
+                            <span
+                              key={sid}
+                              className="mono"
+                              style={{
+                                padding: "2px 7px",
+                                borderRadius: "4px",
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                background: "rgba(255, 255, 255, 0.05)",
+                                color: "#f4f4f5",
+                                border: "1px solid rgba(255, 255, 255, 0.11)",
+                              }}
+                            >
+                              {sid}
+                            </span>
+                          ))
+                        )}
                       </div>
                     </td>
                     <td style={{ padding: "12px 16px" }}>
@@ -1288,12 +1323,12 @@ export function AnalyticsClient() {
                           borderRadius: "4px",
                           fontSize: "11px",
                           fontWeight: 700,
-                          background: ar.enabled ? "rgba(255, 255, 255, 0.05)" : "rgba(255, 255, 255, 0.05)",
-                          color: ar.enabled ? "var(--lime)" : "var(--mut)",
-                          border: `1px solid ${ar.enabled ? "rgba(255, 255, 255, 0.14)" : "var(--line)"}`,
+                          background: ar.enabled ? "rgba(52, 211, 153, 0.1)" : "rgba(255, 255, 255, 0.04)",
+                          color: ar.enabled ? "#34d399" : "#71717a",
+                          border: `1px solid ${ar.enabled ? "rgba(52, 211, 153, 0.25)" : "var(--line)"}`,
                         }}
                       >
-                        {ar.enabled ? "ACTIVE" : "PAUSED"}
+                        {ar.suppressed ? "OFF (SUPPRESSED)" : ar.enabled ? "ACTIVE" : "OFF"}
                       </span>
                     </td>
                   </tr>
@@ -1340,17 +1375,23 @@ export function AnalyticsClient() {
                 </div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "10px", borderTop: "1px solid var(--line)" }}>
                   <div>
-                    <div style={{ fontSize: "11px", color: "var(--mut)" }}>VPS SIGNALS</div>
+                    <div style={{ fontSize: "11px", color: "var(--mut)" }}>TOTAL SIGNALS</div>
                     <div className="mono" style={{ fontSize: "16px", fontWeight: 700, color: "#ffffff" }}>
-                      {s.signalsCount}
+                      {s.signalsCount.toLocaleString()}
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: "11px", color: "var(--mut)" }}>EMAILS SENT</div>
-                    <div className="mono" style={{ fontSize: "16px", fontWeight: 700, color: "#38bdf8" }}>
-                      {s.dispatchesCount}
+                    <div style={{ fontSize: "11px", color: "var(--mut)" }}>EMAILS</div>
+                    <div className="mono" style={{ fontSize: "16px", fontWeight: 700, color: "#e4e4e7" }}>
+                      {s.dispatchesCount.toLocaleString()}
                     </div>
                   </div>
+                </div>
+                <div className="mono" style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "10px", fontSize: "10.5px", color: "var(--mut)" }}>
+                  <span>ENTRY {s.entryCount ?? 0}</span>
+                  <span>TP {s.tpCount ?? 0}</span>
+                  <span>SL {s.slCount ?? 0}</span>
+                  <span>EXIT {s.exitCount ?? 0}</span>
                 </div>
               </div>
             ))}
@@ -1507,9 +1548,49 @@ export function AnalyticsClient() {
         </div>
       )}
 
-      {/* TAB 5: TRAFFIC & DWELL TIME */}
+      {/* TAB 5: TRAFFIC & DAILY ACTIVITY */}
       {activeTab === "traffic" && (
         <div>
+          {/* Real Daily Activity Table (Last 14 Days · IST) */}
+          <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "20px", marginBottom: "20px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "14px", flexWrap: "wrap", gap: "8px" }}>
+              <h4 style={{ fontSize: "16px", fontWeight: 700, color: "#ffffff", margin: 0 }}>
+                Real Daily Activity (Last 14 Days · IST)
+              </h4>
+              <span className="mono" style={{ fontSize: "11px", color: "var(--mut)" }}>
+                MongoDB Atlas aggregation · zero simulated rows
+              </span>
+            </div>
+            {(!data.dailyActivity || data.dailyActivity.length === 0) ? (
+              <div style={{ color: "var(--mut)", fontSize: "13px" }}>No recorded activity in the last 14 days.</div>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
+                  <thead>
+                    <tr style={{ borderBottom: "1px solid var(--line)" }}>
+                      <th style={{ padding: "8px 12px", color: "var(--mut)", fontWeight: 600 }}>DATE (IST)</th>
+                      <th style={{ padding: "8px 12px", color: "var(--mut)", fontWeight: 600 }}>VISITS</th>
+                      <th style={{ padding: "8px 12px", color: "var(--mut)", fontWeight: 600 }}>UNIQUE SESSIONS</th>
+                      <th style={{ padding: "8px 12px", color: "var(--mut)", fontWeight: 600 }}>SIGNALS</th>
+                      <th style={{ padding: "8px 12px", color: "var(--mut)", fontWeight: 600 }}>EMAILS</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.dailyActivity.map((day) => (
+                      <tr key={day.date} style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.04)" }}>
+                        <td className="mono" style={{ padding: "8px 12px", color: "#f4f4f5", fontWeight: 600 }}>{day.date}</td>
+                        <td className="mono" style={{ padding: "8px 12px", color: "#ffffff" }}>{day.visits.toLocaleString()}</td>
+                        <td className="mono" style={{ padding: "8px 12px", color: "#a1a1aa" }}>{day.uniqueSessions.toLocaleString()}</td>
+                        <td className="mono" style={{ padding: "8px 12px", color: "#e4e4e7" }}>{day.signals.toLocaleString()}</td>
+                        <td className="mono" style={{ padding: "8px 12px", color: "#a1a1aa" }}>{day.deliveries.toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px" }}>
             {/* Top Visited Pages */}
             <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid var(--line)", borderRadius: "14px", padding: "20px" }}>
