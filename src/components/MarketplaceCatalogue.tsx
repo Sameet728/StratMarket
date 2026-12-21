@@ -10,18 +10,25 @@ interface Props {
 }
 
 const CATEGORIES = ["All categories", "Trend", "Mean reversion", "Breakout", "Momentum", "Volatility"];
+type RRFilter = "ALL" | "1:1" | "1:2";
+
+function getStrategyRR(s: StrategySeedItem): "1:1" | "1:2" {
+  return s.rrRatio || (s.id.toUpperCase().startsWith("N") ? "1:2" : "1:1");
+}
 
 export function MarketplaceCatalogue({ initialStrategies }: Props) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All categories");
+  const [rrFilter, setRrFilter] = useState<RRFilter>("ALL");
   const [sort, setSort] = useState<"order" | "win" | "pf" | "calmar" | "name">("order");
 
-  const hasFilters = query.trim() !== "" || category !== "All categories" || sort !== "order";
+  const hasFilters = query.trim() !== "" || category !== "All categories" || rrFilter !== "ALL" || sort !== "order";
 
   const clearFilters = () => {
     setQuery("");
     setCategory("All categories");
+    setRrFilter("ALL");
     setSort("order");
   };
 
@@ -29,6 +36,7 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
     return initialStrategies
       .filter((s) => {
         if (!category.startsWith("All") && s.category !== category) return false;
+        if (rrFilter !== "ALL" && getStrategyRR(s) !== rrFilter) return false;
         if (query.trim()) {
           const q = query.toLowerCase().trim();
           if (
@@ -52,10 +60,38 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
         }
         return getStrategySortOrder(a) - getStrategySortOrder(b);
       });
-  }, [initialStrategies, query, category, sort]);
+      }, [initialStrategies, query, category, rrFilter, sort]);
 
   return (
     <>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+          {(["ALL", "1:1", "1:2"] as RRFilter[]).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className={`chip ${rrFilter === mode ? "active" : ""}`}
+              style={rrFilter === mode ? { background: "#ffffff", color: "#09090b", borderColor: "#ffffff" } : undefined}
+              onClick={() => setRrFilter(mode)}
+            >
+              {mode === "ALL" ? `All RR (${initialStrategies.length})` : mode === "1:1" ? "1:1 RR (Q01–Q10)" : "1:2 RR (N01–N05)"}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+          <Link href="/chart/all" className="chip" style={{ textDecoration: "none" }}>
+            Combined Chart: All ↗
+          </Link>
+          <Link href="/chart/all/1-1" className="chip" style={{ textDecoration: "none" }}>
+            1:1 RR Chart ↗
+          </Link>
+          <Link href="/chart/all/1-2" className="chip" style={{ textDecoration: "none" }}>
+            1:2 RR Chart ↗
+          </Link>
+        </div>
+      </div>
+
       <div className="tools" style={{ marginBottom: "14px" }}>
         <input
           id="q"
@@ -83,7 +119,7 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
           value={sort}
           onChange={(e) => setSort(e.target.value as "order" | "win" | "pf" | "calmar" | "name")}
         >
-          <option value="order">Default order (Best 6)</option>
+          <option value="order">Default order (All {initialStrategies.length})</option>
           <option value="win">Win rate</option>
           <option value="pf">Profit factor</option>
           <option value="calmar">Calmar ratio</option>
@@ -124,6 +160,9 @@ export function MarketplaceCatalogue({ initialStrategies }: Props) {
                 <div className="row" style={{ alignItems: "center", marginBottom: "4px" }}>
                   <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", color: "#f4f4f5", fontWeight: 600 }}>
                     {s.id}
+                  </span>
+                  <span style={{ fontSize: "11px", padding: "1px 6px", borderRadius: "4px", background: getStrategyRR(s) === "1:2" ? "rgba(52, 211, 153, 0.14)" : "rgba(255, 255, 255, 0.08)", color: getStrategyRR(s) === "1:2" ? "#34d399" : "#d4d4d8", fontFamily: "var(--font-mono, monospace)", fontWeight: 600 }}>
+                    {getStrategyRR(s)}
                   </span>
                   <span style={{ fontSize: "11.5px", color: "#71717a" }}>
                     {s.instrument} · {s.timeframe} · {s.category}

@@ -39,6 +39,7 @@ export interface PineSignalEvent {
   targetPrice?: number;
   comment?: string;
   entryId?: string;
+  queuedFromBarTime?: number;
 }
 
 export interface PineClosedTrade {
@@ -56,6 +57,7 @@ export interface PineClosedTrade {
   outcome: "TP" | "SL" | "EXIT";
   comment?: string;
   entryId?: string;
+  queuedFromBarTime?: number;
 }
 
 export interface PineExecutionResult {
@@ -870,6 +872,7 @@ interface OpenTradeSlot {
   limit?: number;
   stop?: number;
   comment?: string;
+  queuedFromBarTime?: number;
 }
 
 interface FnState {
@@ -927,6 +930,7 @@ export function executePineScript(
   let maxPyramiding = 1;
   const pyramidingMatch = code.match(/pyramiding\s*=\s*(\d+)/);
   if (pyramidingMatch) maxPyramiding = Math.max(1, parseInt(pyramidingMatch[1], 10));
+  const processOrdersOnClose = !/process_orders_on_close\s*=\s*false/i.test(code);
   let commissionPerUnit = 0;
   const commValMatch = code.match(/commission_value\s*=\s*([0-9]+(?:\.[0-9]+)?)/);
   if (commValMatch && !/commission\.percent/.test(code)) {
@@ -950,8 +954,9 @@ export function executePineScript(
     return fnCallPrefixStack.length > 0 ? `${fnCallPrefixStack[fnCallPrefixStack.length - 1]}:${callId}` : String(callId);
   }
 
-  // Broker Emulator (multi-slot pyramiding aware)
+  // Broker Emulator (multi-slot pyramiding & next-bar-open aware)
   let openTrades: OpenTradeSlot[] = [];
+  let pendingEntries: OpenTradeSlot[] = [];
   let maxEquity = 0;
   let maxDrawdown = 0;
   let cumProfit = 0;
@@ -1388,42 +1393,62 @@ export function executePineScript(
 
       const bar = candles[curBar];
 
-      // Close opposite direction trades if flipping
-      const opposite = openTrades.filter((t) => t.direction !== direction);
-      if (opposite.length > 0) {
-        for (const opp of opposite) {
-          closeSpecificSlot(opp, curBar, bar.time, bar.close, "EXIT", `Reverse to ${direction}`);
+      // Check pyramiding / duplicate ID across active + queued slots
+      if (openTrades.some((t) => t.id === id) || pendingEntries.some((t) => t.id === id)) return NaN;
+      if (openTrades.length + pendingEntries.length >= maxPyramiding) return NaN;
+
+      const fillOnThisClose = processOrdersOnClose || curBar >= candles.length - 1;
+
+      if (fillOnThisClose) {
+        // Close opposite direction trades if flipping
+        const opposite = openTrades.filter((t) => t.direction !== direction);
+        if (opposite.length > 0) {
+          for (const opp of opposite) {
+            closeSpecificSlot(opp, curBar, bar.time, bar.close, "EXIT", `Reverse to ${direction}`);
+          }
         }
+
+        const slot: OpenTradeSlot = {
+          id,
+          direction,
+          entryPrice: bar.close,
+          entryTime: bar.time,
+          entryBar: curBar,
+          qty,
+          limit: !isNaVal(limitArg) ? toNum(limitArg) : undefined,
+          stop: !isNaVal(stopArg) ? toNum(stopArg) : undefined,
+          comment: comment ? String(comment) : id,
+        };
+        openTrades.push(slot);
+
+        events.push({
+          barIndex: curBar,
+          barTime: bar.time,
+          signalType: "ENTRY",
+          direction,
+          entryPrice: Number(slot.entryPrice.toFixed(2)),
+          stopLoss: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
+          targetPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
+          comment: slot.comment,
+          entryId: id,
+          queuedFromBarTime: bar.time,
+        });
+      } else {
+        // Queue for next bar open (process_orders_on_close = false)
+        const queued: OpenTradeSlot = {
+          id,
+          direction,
+          entryPrice: bar.close,
+          entryTime: bar.time,
+          entryBar: curBar,
+          qty,
+          limit: !isNaVal(limitArg) ? toNum(limitArg) : undefined,
+          stop: !isNaVal(stopArg) ? toNum(stopArg) : undefined,
+          comment: comment ? String(comment) : id,
+          queuedFromBarTime: bar.time,
+        };
+        pendingEntries.push(queued);
       }
-
-      // Check pyramiding / duplicate ID
-      if (openTrades.some((t) => t.id === id)) return NaN;
-      if (openTrades.length >= maxPyramiding) return NaN;
-
-      const slot: OpenTradeSlot = {
-        id,
-        direction,
-        entryPrice: bar.close,
-        entryTime: bar.time,
-        entryBar: curBar,
-        qty,
-        limit: !isNaVal(limitArg) ? toNum(limitArg) : undefined,
-        stop: !isNaVal(stopArg) ? toNum(stopArg) : undefined,
-        comment: comment ? String(comment) : id,
-      };
-      openTrades.push(slot);
-
-      events.push({
-        barIndex: curBar,
-        barTime: bar.time,
-        signalType: "ENTRY",
-        direction,
-        entryPrice: Number(slot.entryPrice.toFixed(2)),
-        stopLoss: slot.stop !== undefined ? Number(slot.stop.toFixed(2)) : undefined,
-        targetPrice: slot.limit !== undefined ? Number(slot.limit.toFixed(2)) : undefined,
-        comment: slot.comment,
-        entryId: id,
-      });
       return NaN;
     }
 
@@ -1434,11 +1459,12 @@ export function executePineScript(
       const profitPts = getArg(args, -1, "profit");
       const lossPts = getArg(args, -1, "loss");
 
-      if (openTrades.length === 0) return NaN;
+      const candidateSlots = [...openTrades, ...pendingEntries];
+      if (candidateSlots.length === 0) return NaN;
 
       const targets = fromEntry
-        ? openTrades.filter((t) => t.id === String(fromEntry))
-        : openTrades;
+        ? candidateSlots.filter((t) => t.id === String(fromEntry))
+        : candidateSlots;
 
       for (const t of targets) {
         if (!isNaVal(limitArg)) t.limit = toNum(limitArg);
@@ -2072,6 +2098,38 @@ export function executePineScript(
         if (!varHistory[vName]) varHistory[vName] = [];
         while (varHistory[vName].length <= i) varHistory[vName].push(varValues[vName]);
         varHistory[vName][i] = varValues[vName];
+      }
+    }
+
+    // 1.5 Fill any queued next-bar-open orders at bar.open before evaluating bar exits
+    if (pendingEntries.length > 0) {
+      const toFill = [...pendingEntries];
+      pendingEntries = [];
+      for (const q of toFill) {
+        const opposite = openTrades.filter((t) => t.direction !== q.direction);
+        for (const opp of opposite) {
+          closeSpecificSlot(opp, i, bar.time, bar.open, "EXIT", `Reverse to ${q.direction}`);
+        }
+        if (openTrades.some((t) => t.id === q.id) || openTrades.length >= maxPyramiding) continue;
+        const filled: OpenTradeSlot = {
+          ...q,
+          entryPrice: bar.open,
+          entryTime: bar.time,
+          entryBar: i,
+        };
+        openTrades.push(filled);
+        events.push({
+          barIndex: i,
+          barTime: bar.time,
+          signalType: "ENTRY",
+          direction: filled.direction,
+          entryPrice: Number(filled.entryPrice.toFixed(2)),
+          stopLoss: filled.stop !== undefined ? Number(filled.stop.toFixed(2)) : undefined,
+          targetPrice: filled.limit !== undefined ? Number(filled.limit.toFixed(2)) : undefined,
+          comment: filled.comment,
+          entryId: filled.id,
+          queuedFromBarTime: filled.queuedFromBarTime,
+        });
       }
     }
 

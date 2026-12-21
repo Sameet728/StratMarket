@@ -263,4 +263,32 @@ describe("Python VPS Signal Integration & Email Delivery", () => {
     const subDeliveries = await db.getUserDeliveries(userSub.id);
     expect(subDeliveries.some((d) => d.signalId === res.signal.id)).toBe(true);
   });
+
+  it("ingests N01 1:2 RR public signal and dispatches only to opted-in subscribers", async () => {
+    const nSubEmail = `nsub_${Date.now()}@elvariscapital.in`;
+    const userN = await db.createUser({
+      name: "N01 Opt-In Trader",
+      email: nSubEmail,
+      passwordHash: await hashPassword("Elvaris2026!"),
+    });
+
+    await db.setAlertPreference(userN.id, "N01", true, ["ENTRY", "EXIT", "STOP_LOSS", "TAKE_PROFIT"], nSubEmail);
+
+    const res = await db.ingestVpsSignal({
+      sourceEventId: "evt_n01_test_" + Date.now(),
+      strategyId: "N01",
+      instrument: "XAUUSD",
+      timeframe: "M15",
+      signalType: "ENTRY",
+      direction: "LONG",
+      entryPrice: 4410.0,
+      stopLoss: 4400.0,
+      targetPrice: 4430.0,
+    });
+
+    expect(res.signal.strategyId).toBe("N01");
+    expect(res.subscriberEmails).toContain(nSubEmail.toLowerCase());
+    const deliveries = await db.getUserDeliveries(userN.id);
+    expect(deliveries.some((d) => d.signalId === res.signal.id)).toBe(true);
+  });
 });

@@ -17,6 +17,14 @@ const Q_PINE_FILES: Record<string, string> = {
   "Q10": "Q10_15M_EngulfZ_E480_1to1RR.pine",
 };
 
+const N_PINE_FILES: Record<string, string> = {
+  "N01": "N01_15M_Lon_ROCZ8_48_Nat1H4_1to2RR.pine",
+  "N02": "N02_15M_EU_LinRegZ60_Nat1H4_1to2RR.pine",
+  "N03": "N03_15M_NY1_KeltZ16_Nat4H_1to2RR.pine",
+  "N04": "N04_15M_NY2_BBZHook30_ADX32_Nat4H_1to2RR.pine",
+  "N05": "N05_15M_Late_RVWAPZ50_ADX32_Nat4H_1to2RR.pine",
+};
+
 const SM_PINE_FILES: Record<string, string> = {
   "SM-01": "Champion_15M_Quantile_Median_1to2RR_STRATEGY.pine",
   "SM-02": "Champion_15M_AnchoredVWAP_FairValue_1to2RR_STRATEGY.pine",
@@ -35,6 +43,15 @@ function getDefaultChampionPineCode(id: string): string | undefined {
     const qFile = Q_PINE_FILES[upper];
     if (qFile) {
       const fullPath = path.join(process.cwd(), "NextGen_15M_1to1RR_75WR", qFile);
+      if (fs.existsSync(fullPath)) {
+        const code = fs.readFileSync(fullPath, "utf-8");
+        pineCodeCache.set(upper, code);
+        return code;
+      }
+    }
+    const nFile = N_PINE_FILES[upper];
+    if (nFile) {
+      const fullPath = path.join(process.cwd(), "NextGen_15M_65WR5_1to2RR", nFile);
       if (fs.existsSync(fullPath)) {
         const code = fs.readFileSync(fullPath, "utf-8");
         pineCodeCache.set(upper, code);
@@ -349,7 +366,7 @@ class RepositoryStore {
     this.users.set(samBackupUser.id, samBackupUser);
 
     // Guaranteed in-memory fallback alert subscriptions for resilient signal delivery
-    const qIds = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"];
+    const qIds = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10", "N01", "N02", "N03", "N04", "N05"];
     const defaultAlerts: AlertPreferenceRecord[] = [
       ...qIds.map((qid) => ({
         id: `alt_sam_01_${qid.toLowerCase()}`,
@@ -2127,7 +2144,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
     }
 
     if (list.length === 0) {
-      const defaultStrats = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"];
+      const defaultStrats = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10", "N01", "N02", "N03", "N04", "N05"];
       for (const stratId of defaultStrats) {
         list.push({
           id: `alt_def_${userId}_${stratId.toLowerCase()}`,
@@ -2697,7 +2714,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: userEmail || "",
       chatId: isOwner ? "1095699880" : "",
       enabled: isOwner,
-      strategyAlerts: { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true },
+      strategyAlerts: { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true, "N01": true, "N02": true, "N03": true, "N04": true, "N05": true },
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -2718,7 +2735,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: resolvedEmail.toLowerCase(),
       chatId: data.chatId.trim(),
       enabled: Boolean(data.enabled),
-      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true },
+      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true, "N01": true, "N02": true, "N03": true, "N04": true, "N05": true },
       createdAt: existing?.createdAt || new Date(),
       updatedAt: new Date(),
     };

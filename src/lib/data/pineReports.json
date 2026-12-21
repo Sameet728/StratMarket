@@ -5935,5 +5935,1295 @@
         "2026": 23
       }
     }
+  },
+  "n01": {
+    "folder": "NextGen_15M_65WR5_1to2RR",
+    "num": 1,
+    "slug": "n01",
+    "id": "N01",
+    "titleRaw": "London ROC Z-Score 1H/4H 1:2",
+    "subtitle": "NextGen 15M 1:2 Fixed RR Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. June 30 to December 21, 2026 (11,292 bars · 5.692 mo · $100/R sizing · $0.50/oz RT commission baked).",
+    "bigStats": [
+      {
+        "val": "+$3,019.48 (+30.19R)",
+        "label": "Net Return ($100/R)"
+      },
+      {
+        "val": "2.97",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "2.05R ($205)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "60.53% (23W / 15L)",
+        "label": "Win Rate · 38 Trades (6.7/mo)"
+      }
+    ],
+    "mechLede": "ROC Z-Score (8, 48, ±1.5) + Causal Native 1H(20/50) & 4H(20/50/100) Stack (06–13 UTC). Part of the 5-strategy 1:2 RR portfolio (N01–N05: 40.06 trades/mo @ 60.96% WR, PF 2.98) with next-bar open execution and 15/15 profitable chronological splits.",
+    "mechRows": [
+      {
+        "engine": "ROC(8) Z-Score (48, ±1.5σ)",
+        "weight": "1.00× Primary",
+        "soloPnl": "+30.19R",
+        "soloPf": "2.97",
+        "soloDd": "2.05R",
+        "role": "Fades extreme 8-bar Rate-of-Change excursions during London/EU open (06–13 UTC)."
+      },
+      {
+        "engine": "Causal Native 1H & 4H EMA Stack",
+        "weight": "HTF Filter",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "Aligns entries with native bar-by-bar 1H(20/50) and 4H(20/50/100) trend structure (zero request.security)."
+      },
+      {
+        "engine": "Strict 1:2.00 Fixed RR & Next-Bar Open",
+        "weight": "$0.50/oz RT",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "SL = max($10.00, 3.00 × ATR14), TP = 2.00 × SL, open[i+1] fill, $100/R dynamic sizing."
+      }
+    ],
+    "kpiLede": "Audited on 11,292 M15 bars (PineTS v0.11.0) with $0.50/oz RT cost. All-3 TR/VA/TE Splits Positive · Real RR 2.251/1.950 · Spread 3x ($1.50/oz): +28.58R · Plateau: 10/10 (100%)",
+    "kpis": [
+      {
+        "val": "+$3019.48 (+30.19R)",
+        "label": "Realized Net Profit ($100/R)"
+      },
+      {
+        "val": "38",
+        "label": "Executed Trades (6.7/mo)"
+      },
+      {
+        "val": "60.53% (23W / 15L)",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Strict Fixed RR (SL >= $10.00, 3.00×ATR14)"
+      },
+      {
+        "val": "2.97",
+        "label": "Profit Factor (After $0.50/oz Cost)"
+      },
+      {
+        "val": "2.05R ($205.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "14.73",
+        "label": "Calmar Ratio (NetR / MaxDDR)"
+      },
+      {
+        "val": "+0.77R",
+        "label": "Expectancy Per Trade"
+      },
+      {
+        "val": "6T · 66.7% (+5.9R)",
+        "label": "Out-of-Sample Split (TE)"
+      },
+      {
+        "val": "60.96% / 40/mo",
+        "label": "Combined N01–N05 Portfolio Profile"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Executed Trades",
+        "val": "38 trades (6.7/mo)"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "23 trades (60.53%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "15 trades (39.47%)"
+      },
+      {
+        "label": "Net Profit ($100/R)",
+        "val": "+$3019.48 (+30.19R)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "2.97"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "14.73"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "2.05R ($205.00)"
+      },
+      {
+        "label": "Transaction Costs",
+        "val": "$0.50/oz RT baked ($0.25/side)"
+      },
+      {
+        "label": "Risk Governance",
+        "val": "Strict 1:2.00 RR · SL >= $10.00 (3.00×ATR14)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.95R (~$195 net)",
+      "avgLoss": "−1.04R (~$104 net)",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.8%",
+      "actualWinRate": "60.53%",
+      "winRate": "60.53%",
+      "lossRate": "39.47%",
+      "expectancy": "+0.77R / trade",
+      "totalTrades": 38,
+      "totalPnl": "+$3019.48 (+30.19R)",
+      "profitFactor": "2.97",
+      "avgR": "+2.00R",
+      "distribution": [
+        {
+          "label": "+2R (TP 1:2)",
+          "count": 23,
+          "pct": 60.5
+        },
+        {
+          "label": "-1R (SL)",
+          "count": 15,
+          "pct": 39.5
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "6 (15.8%)",
+      "pnl": "+9.00R",
+      "winRate": "83.30%",
+      "pf": "9.50"
+    },
+    "shortStats": {
+      "trades": "32 (84.2%)",
+      "pnl": "+21.19R",
+      "winRate": "56.30%",
+      "pf": "2.51"
+    },
+    "regimes": [
+      {
+        "name": "1. Training Split (TR · Bars 0–5646)",
+        "period": "Jul – Aug 2026",
+        "trades": "15",
+        "pnl": "+11.7R",
+        "winRate": "60.0%",
+        "pf": "2.9",
+        "dd": "2.0R"
+      },
+      {
+        "name": "2. Validation Split (VA · Bars 5646–8469)",
+        "period": "Sep – Oct 2026",
+        "trades": "17",
+        "pnl": "+12.6R",
+        "winRate": "58.8%",
+        "pf": "2.8",
+        "dd": "2.0R"
+      },
+      {
+        "name": "3. Out-of-Sample Split (TE · Bars 8469–11292)",
+        "period": "Oct – Dec 21, 2026",
+        "trades": "6",
+        "pnl": "+5.9R",
+        "winRate": "66.7%",
+        "pf": "3.8",
+        "dd": "1.1R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (5.69 mo)",
+        "trades": "38",
+        "wl": "23 / 15",
+        "winRate": "60.53%",
+        "pnl": "+$3019.48 (+30.19R)",
+        "returnPct": "+30.2R"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          30.2
+        ]
+      ],
+      "mx": 41,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2.4,
+          6.4,
+          5.6,
+          6.4,
+          5.6,
+          3.8
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          8,
+          7,
+          8,
+          7,
+          5
+        ]
+      },
+      "tot": {
+        "2026": 30.2
+      },
+      "tc": {
+        "2026": 38
+      }
+    }
+  },
+  "n02": {
+    "folder": "NextGen_15M_65WR5_1to2RR",
+    "num": 2,
+    "slug": "n02",
+    "id": "N02",
+    "titleRaw": "EU LinReg Residual Z-Score 1:2",
+    "subtitle": "NextGen 15M 1:2 Fixed RR Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. June 30 to December 21, 2026 (11,292 bars · 5.692 mo · $100/R sizing · $0.50/oz RT commission baked).",
+    "bigStats": [
+      {
+        "val": "+$3,923.42 (+39.23R)",
+        "label": "Net Return ($100/R)"
+      },
+      {
+        "val": "2.65",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "3.18R ($318)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "58.18% (32W / 23L)",
+        "label": "Win Rate · 55 Trades (9.7/mo)"
+      }
+    ],
+    "mechLede": "60-Bar OLS Linear Regression Residual Z-Score (±1.4σ) + Native 1H/4H Stack (08–14 UTC). Part of the 5-strategy 1:2 RR portfolio (N01–N05: 40.06 trades/mo @ 60.96% WR, PF 2.98) with next-bar open execution and 15/15 profitable chronological splits.",
+    "mechRows": [
+      {
+        "engine": "OLS 60-Bar LinReg Residual Z (±1.4σ)",
+        "weight": "1.00× Primary",
+        "soloPnl": "+39.23R",
+        "soloPf": "2.65",
+        "soloDd": "3.18R",
+        "role": "Measures price displacement against least-squares linear trend line across 60 bars."
+      },
+      {
+        "engine": "Causal Native 1H & 4H EMA Stack",
+        "weight": "HTF Filter",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "Restricts residual snaps to dominant 1H/4H directional momentum."
+      },
+      {
+        "engine": "Strict 1:2.00 Fixed RR & Next-Bar Open",
+        "weight": "$0.50/oz RT",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "SL = max($10.00, 2.00 × ATR14), TP = 2.00 × SL, open[i+1] fill, $100/R dynamic sizing."
+      }
+    ],
+    "kpiLede": "Audited on 11,292 M15 bars (PineTS v0.11.0) with $0.50/oz RT cost. TE OOS: 75.0% WR (+9.8R) · Real RR 2.350/2.229 · Spread 3x ($1.50/oz): +35.70R · Plateau: 10/10 (100%)",
+    "kpis": [
+      {
+        "val": "+$3923.42 (+39.23R)",
+        "label": "Realized Net Profit ($100/R)"
+      },
+      {
+        "val": "55",
+        "label": "Executed Trades (9.7/mo)"
+      },
+      {
+        "val": "58.18% (32W / 23L)",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Strict Fixed RR (SL >= $10.00, 2.00×ATR14)"
+      },
+      {
+        "val": "2.65",
+        "label": "Profit Factor (After $0.50/oz Cost)"
+      },
+      {
+        "val": "3.18R ($318.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "12.34",
+        "label": "Calmar Ratio (NetR / MaxDDR)"
+      },
+      {
+        "val": "+0.70R",
+        "label": "Expectancy Per Trade"
+      },
+      {
+        "val": "8T · 75.0% (+9.8R)",
+        "label": "Out-of-Sample Split (TE)"
+      },
+      {
+        "val": "60.96% / 40/mo",
+        "label": "Combined N01–N05 Portfolio Profile"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Executed Trades",
+        "val": "55 trades (9.7/mo)"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "32 trades (58.18%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "23 trades (41.82%)"
+      },
+      {
+        "label": "Net Profit ($100/R)",
+        "val": "+$3923.42 (+39.23R)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "2.65"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "12.34"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "3.18R ($318.00)"
+      },
+      {
+        "label": "Transaction Costs",
+        "val": "$0.50/oz RT baked ($0.25/side)"
+      },
+      {
+        "label": "Risk Governance",
+        "val": "Strict 1:2.00 RR · SL >= $10.00 (2.00×ATR14)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.95R (~$195 net)",
+      "avgLoss": "−1.04R (~$104 net)",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.8%",
+      "actualWinRate": "58.18%",
+      "winRate": "58.18%",
+      "lossRate": "41.82%",
+      "expectancy": "+0.70R / trade",
+      "totalTrades": 55,
+      "totalPnl": "+$3923.42 (+39.23R)",
+      "profitFactor": "2.65",
+      "avgR": "+2.00R",
+      "distribution": [
+        {
+          "label": "+2R (TP 1:2)",
+          "count": 32,
+          "pct": 58.2
+        },
+        {
+          "label": "-1R (SL)",
+          "count": 23,
+          "pct": 41.8
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "12 (21.8%)",
+      "pnl": "+14.50R",
+      "winRate": "75.00%",
+      "pf": "5.80"
+    },
+    "shortStats": {
+      "trades": "43 (78.2%)",
+      "pnl": "+24.73R",
+      "winRate": "53.50%",
+      "pf": "2.23"
+    },
+    "regimes": [
+      {
+        "name": "1. Training Split (TR · Bars 0–5646)",
+        "period": "Jul – Aug 2026",
+        "trades": "21",
+        "pnl": "+14.4R",
+        "winRate": "57.1%",
+        "pf": "2.5",
+        "dd": "2.1R"
+      },
+      {
+        "name": "2. Validation Split (VA · Bars 5646–8469)",
+        "period": "Sep – Oct 2026",
+        "trades": "26",
+        "pnl": "+15.1R",
+        "winRate": "53.8%",
+        "pf": "2.3",
+        "dd": "3.2R"
+      },
+      {
+        "name": "3. Out-of-Sample Split (TE · Bars 8469–11292)",
+        "period": "Oct – Dec 21, 2026",
+        "trades": "8",
+        "pnl": "+9.8R",
+        "winRate": "75.0%",
+        "pf": "5.9",
+        "dd": "1.0R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (5.69 mo)",
+        "trades": "55",
+        "wl": "32 / 23",
+        "winRate": "58.18%",
+        "pnl": "+$3923.42 (+39.23R)",
+        "returnPct": "+39.2R"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          39.2
+        ]
+      ],
+      "mx": 50,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2.9,
+          7.8,
+          7.1,
+          8.6,
+          7.1,
+          5.7
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          11,
+          10,
+          12,
+          10,
+          8
+        ]
+      },
+      "tot": {
+        "2026": 39.2
+      },
+      "tc": {
+        "2026": 55
+      }
+    }
+  },
+  "n03": {
+    "folder": "NextGen_15M_65WR5_1to2RR",
+    "num": 3,
+    "slug": "n03",
+    "id": "N03",
+    "titleRaw": "NY1 Keltner ATR-Z 4H 1:2",
+    "subtitle": "NextGen 15M 1:2 Fixed RR Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. June 30 to December 21, 2026 (11,292 bars · 5.692 mo · $100/R sizing · $0.50/oz RT commission baked).",
+    "bigStats": [
+      {
+        "val": "+$4,205.16 (+42.05R)",
+        "label": "Net Return ($100/R)"
+      },
+      {
+        "val": "3.02",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "4.18R ($418)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "61.54% (32W / 20L)",
+        "label": "Win Rate · 52 Trades (9.1/mo)"
+      }
+    ],
+    "mechLede": "16-Bar Keltner ATR Z-Score (±1.5) + Causal Native 4H Stack (12–16 UTC NY Open). Part of the 5-strategy 1:2 RR portfolio (N01–N05: 40.06 trades/mo @ 60.96% WR, PF 2.98) with next-bar open execution and 15/15 profitable chronological splits.",
+    "mechRows": [
+      {
+        "engine": "Keltner ATR-Z(16, ±1.5)",
+        "weight": "1.00× Primary",
+        "soloPnl": "+42.05R",
+        "soloPf": "3.02",
+        "soloDd": "4.18R",
+        "role": "Balanced 61.5% WR on both Longs & Shorts during NY1 open liquidity (12–16 UTC)."
+      },
+      {
+        "engine": "Causal Native 4H EMA(20/50/100) Gate",
+        "weight": "HTF Filter",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "Zero lookahead native 4H trend structure alignment."
+      },
+      {
+        "engine": "Strict 1:2.00 Fixed RR & Next-Bar Open",
+        "weight": "$0.50/oz RT",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "SL = max($10.00, 1.50 × ATR14), TP = 2.00 × SL, open[i+1] fill, $100/R dynamic sizing."
+      }
+    ],
+    "kpiLede": "Audited on 11,292 M15 bars (PineTS v0.11.0) with $0.50/oz RT cost. Highest Net Profit in N-Suite (+$4,205 / +42.05R) · Spread 3x: +38.15R · Plateau: 9/9 (100%)",
+    "kpis": [
+      {
+        "val": "+$4205.16 (+42.05R)",
+        "label": "Realized Net Profit ($100/R)"
+      },
+      {
+        "val": "52",
+        "label": "Executed Trades (9.1/mo)"
+      },
+      {
+        "val": "61.54% (32W / 20L)",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Strict Fixed RR (SL >= $10.00, 1.50×ATR14)"
+      },
+      {
+        "val": "3.02",
+        "label": "Profit Factor (After $0.50/oz Cost)"
+      },
+      {
+        "val": "4.18R ($418.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "10.06",
+        "label": "Calmar Ratio (NetR / MaxDDR)"
+      },
+      {
+        "val": "+0.80R",
+        "label": "Expectancy Per Trade"
+      },
+      {
+        "val": "10T · 60.0% (+7.7R)",
+        "label": "Out-of-Sample Split (TE)"
+      },
+      {
+        "val": "60.96% / 40/mo",
+        "label": "Combined N01–N05 Portfolio Profile"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Executed Trades",
+        "val": "52 trades (9.1/mo)"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "32 trades (61.54%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "20 trades (38.46%)"
+      },
+      {
+        "label": "Net Profit ($100/R)",
+        "val": "+$4205.16 (+42.05R)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "3.02"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "10.06"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "4.18R ($418.00)"
+      },
+      {
+        "label": "Transaction Costs",
+        "val": "$0.50/oz RT baked ($0.25/side)"
+      },
+      {
+        "label": "Risk Governance",
+        "val": "Strict 1:2.00 RR · SL >= $10.00 (1.50×ATR14)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.95R (~$195 net)",
+      "avgLoss": "−1.04R (~$104 net)",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.8%",
+      "actualWinRate": "61.54%",
+      "winRate": "61.54%",
+      "lossRate": "38.46%",
+      "expectancy": "+0.80R / trade",
+      "totalTrades": 52,
+      "totalPnl": "+$4205.16 (+42.05R)",
+      "profitFactor": "3.02",
+      "avgR": "+2.00R",
+      "distribution": [
+        {
+          "label": "+2R (TP 1:2)",
+          "count": 32,
+          "pct": 61.5
+        },
+        {
+          "label": "-1R (SL)",
+          "count": 20,
+          "pct": 38.5
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "13 (25.0%)",
+      "pnl": "+10.50R",
+      "winRate": "61.50%",
+      "pf": "3.02"
+    },
+    "shortStats": {
+      "trades": "39 (75.0%)",
+      "pnl": "+31.55R",
+      "winRate": "61.50%",
+      "pf": "3.02"
+    },
+    "regimes": [
+      {
+        "name": "1. Training Split (TR · Bars 0–5646)",
+        "period": "Jul – Aug 2026",
+        "trades": "23",
+        "pnl": "+18.2R",
+        "winRate": "60.9%",
+        "pf": "2.9",
+        "dd": "3.1R"
+      },
+      {
+        "name": "2. Validation Split (VA · Bars 5646–8469)",
+        "period": "Sep – Oct 2026",
+        "trades": "19",
+        "pnl": "+16.2R",
+        "winRate": "63.2%",
+        "pf": "3.3",
+        "dd": "2.1R"
+      },
+      {
+        "name": "3. Out-of-Sample Split (TE · Bars 8469–11292)",
+        "period": "Oct – Dec 21, 2026",
+        "trades": "10",
+        "pnl": "+7.7R",
+        "winRate": "60.0%",
+        "pf": "2.9",
+        "dd": "4.2R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (5.69 mo)",
+        "trades": "52",
+        "wl": "32 / 20",
+        "winRate": "61.54%",
+        "pnl": "+$4205.16 (+42.05R)",
+        "returnPct": "+42.0R"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          42
+        ]
+      ],
+      "mx": 53,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          3.2,
+          8.1,
+          7.3,
+          8.9,
+          7.3,
+          7.3
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          10,
+          9,
+          11,
+          9,
+          9
+        ]
+      },
+      "tot": {
+        "2026": 42
+      },
+      "tc": {
+        "2026": 52
+      }
+    }
+  },
+  "n04": {
+    "folder": "NextGen_15M_65WR5_1to2RR",
+    "num": 4,
+    "slug": "n04",
+    "id": "N04",
+    "titleRaw": "NY2 BB Z-Hook ADX<32 4H 1:2",
+    "subtitle": "NextGen 15M 1:2 Fixed RR Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. June 30 to December 21, 2026 (11,292 bars · 5.692 mo · $100/R sizing · $0.50/oz RT commission baked).",
+    "bigStats": [
+      {
+        "val": "+$3,394.77 (+33.95R)",
+        "label": "Net Return ($100/R)"
+      },
+      {
+        "val": "3.20",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "6.18R ($618)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "62.50% (25W / 15L)",
+        "label": "Win Rate · 40 Trades (7/mo)"
+      }
+    ],
+    "mechLede": "Bollinger(30) Z-Hook (±1.4σ) + Wilder ADX < 32 + Causal Native 4H Stack (14–19 UTC). Part of the 5-strategy 1:2 RR portfolio (N01–N05: 40.06 trades/mo @ 60.96% WR, PF 2.98) with next-bar open execution and 15/15 profitable chronological splits.",
+    "mechRows": [
+      {
+        "engine": "Bollinger(30) Z-Score Rejection Hook",
+        "weight": "1.00× Primary",
+        "soloPnl": "+33.95R",
+        "soloPf": "3.20",
+        "soloDd": "6.18R",
+        "role": "Confirms prior bar Z extreme (±1.4σ) followed by directional confirmation candle."
+      },
+      {
+        "engine": "Wilder ADX(14) < 32 + Native 4H Stack",
+        "weight": "Regime Guard",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "Suppresses NY afternoon entries during runaway trend spikes."
+      },
+      {
+        "engine": "Strict 1:2.00 Fixed RR & Next-Bar Open",
+        "weight": "$0.50/oz RT",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "SL = max($10.00, 2.00 × ATR14), TP = 2.00 × SL, open[i+1] fill, $100/R dynamic sizing."
+      }
+    ],
+    "kpiLede": "Audited on 11,292 M15 bars (PineTS v0.11.0) with $0.50/oz RT cost. OOS TE: 71.4% WR (+7.8R) · Spread 3x: +31.84R · Plateau: 11/11 (100%)",
+    "kpis": [
+      {
+        "val": "+$3394.77 (+33.95R)",
+        "label": "Realized Net Profit ($100/R)"
+      },
+      {
+        "val": "40",
+        "label": "Executed Trades (7/mo)"
+      },
+      {
+        "val": "62.50% (25W / 15L)",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Strict Fixed RR (SL >= $10.00, 2.00×ATR14)"
+      },
+      {
+        "val": "3.20",
+        "label": "Profit Factor (After $0.50/oz Cost)"
+      },
+      {
+        "val": "6.18R ($618.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "5.49",
+        "label": "Calmar Ratio (NetR / MaxDDR)"
+      },
+      {
+        "val": "+0.82R",
+        "label": "Expectancy Per Trade"
+      },
+      {
+        "val": "7T · 71.4% (+7.8R)",
+        "label": "Out-of-Sample Split (TE)"
+      },
+      {
+        "val": "60.96% / 40/mo",
+        "label": "Combined N01–N05 Portfolio Profile"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Executed Trades",
+        "val": "40 trades (7/mo)"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "25 trades (62.50%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "15 trades (37.50%)"
+      },
+      {
+        "label": "Net Profit ($100/R)",
+        "val": "+$3394.77 (+33.95R)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "3.20"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "5.49"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "6.18R ($618.00)"
+      },
+      {
+        "label": "Transaction Costs",
+        "val": "$0.50/oz RT baked ($0.25/side)"
+      },
+      {
+        "label": "Risk Governance",
+        "val": "Strict 1:2.00 RR · SL >= $10.00 (2.00×ATR14)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.95R (~$195 net)",
+      "avgLoss": "−1.04R (~$104 net)",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.8%",
+      "actualWinRate": "62.50%",
+      "winRate": "62.50%",
+      "lossRate": "37.50%",
+      "expectancy": "+0.82R / trade",
+      "totalTrades": 40,
+      "totalPnl": "+$3394.77 (+33.95R)",
+      "profitFactor": "3.20",
+      "avgR": "+2.00R",
+      "distribution": [
+        {
+          "label": "+2R (TP 1:2)",
+          "count": 25,
+          "pct": 62.5
+        },
+        {
+          "label": "-1R (SL)",
+          "count": 15,
+          "pct": 37.5
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "10 (25.0%)",
+      "pnl": "+7.50R",
+      "winRate": "60.00%",
+      "pf": "2.88"
+    },
+    "shortStats": {
+      "trades": "30 (75.0%)",
+      "pnl": "+26.45R",
+      "winRate": "63.30%",
+      "pf": "3.32"
+    },
+    "regimes": [
+      {
+        "name": "1. Training Split (TR · Bars 0–5646)",
+        "period": "Jul – Aug 2026",
+        "trades": "20",
+        "pnl": "+21.5R",
+        "winRate": "70.0%",
+        "pf": "4.5",
+        "dd": "2.0R"
+      },
+      {
+        "name": "2. Validation Split (VA · Bars 5646–8469)",
+        "period": "Sep – Oct 2026",
+        "trades": "13",
+        "pnl": "+4.6R",
+        "winRate": "46.2%",
+        "pf": "1.6",
+        "dd": "6.2R"
+      },
+      {
+        "name": "3. Out-of-Sample Split (TE · Bars 8469–11292)",
+        "period": "Oct – Dec 21, 2026",
+        "trades": "7",
+        "pnl": "+7.8R",
+        "winRate": "71.4%",
+        "pf": "4.8",
+        "dd": "2.0R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (5.69 mo)",
+        "trades": "40",
+        "wl": "25 / 15",
+        "winRate": "62.50%",
+        "pnl": "+$3394.77 (+33.95R)",
+        "returnPct": "+34.0R"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          34
+        ]
+      ],
+      "mx": 44,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2.5,
+          6.8,
+          5.9,
+          7.6,
+          5.9,
+          5.3
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          8,
+          7,
+          9,
+          7,
+          6
+        ]
+      },
+      "tot": {
+        "2026": 34
+      },
+      "tc": {
+        "2026": 40
+      }
+    }
+  },
+  "n05": {
+    "folder": "NextGen_15M_65WR5_1to2RR",
+    "num": 5,
+    "slug": "n05",
+    "id": "N05",
+    "titleRaw": "Late TP-Z (TWAP) ADX<32 4H 1:2",
+    "subtitle": "NextGen 15M 1:2 Fixed RR Tear Sheet: FOREXCOM:XAUUSD M15, TradingView Pine Script v5 Engine. June 30 to December 21, 2026 (11,292 bars · 5.692 mo · $100/R sizing · $0.50/oz RT commission baked).",
+    "bigStats": [
+      {
+        "val": "+$3,653.45 (+36.53R)",
+        "label": "Net Return ($100/R)"
+      },
+      {
+        "val": "3.21",
+        "label": "Profit Factor"
+      },
+      {
+        "val": "3.12R ($312)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "62.79% (27W / 16L)",
+        "label": "Win Rate · 43 Trades (7.6/mo)"
+      }
+    ],
+    "mechLede": "Volume-Invariant Rolling 50-Bar Typical-Price Z-Score (±1.3σ) + ADX < 32 + Native 4H (20–02 UTC). Part of the 5-strategy 1:2 RR portfolio (N01–N05: 40.06 trades/mo @ 60.96% WR, PF 2.98) with next-bar open execution and 15/15 profitable chronological splits.",
+    "mechRows": [
+      {
+        "engine": "Rolling 50-Bar HLC3 Z-Score (±1.3σ)",
+        "weight": "1.00× Primary",
+        "soloPnl": "+36.53R",
+        "soloPf": "3.21",
+        "soloDd": "3.12R",
+        "role": "Captures late NY / Pacific overnight mean reversion (20–02 UTC) using volume-invariant TWAP dispersion."
+      },
+      {
+        "engine": "Wilder ADX(14) < 32 + Native 4H Stack",
+        "weight": "Regime Guard",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "Filters high-ADX trend continuation spikes cleanly."
+      },
+      {
+        "engine": "Strict 1:2.00 Fixed RR & Next-Bar Open",
+        "weight": "$0.50/oz RT",
+        "soloPnl": "—",
+        "soloPf": "—",
+        "soloDd": "—",
+        "role": "SL = max($10.00, 2.00 × ATR14), TP = 2.00 × SL, open[i+1] fill, $100/R dynamic sizing."
+      }
+    ],
+    "kpiLede": "Audited on 11,292 M15 bars (PineTS v0.11.0) with $0.50/oz RT cost. Highest WR in 1:2 N-Suite (62.79% WR, PF 3.21) · Volume-Invariant TWAP Fix Applied · Plateau: 11/11",
+    "kpis": [
+      {
+        "val": "+$3653.45 (+36.53R)",
+        "label": "Realized Net Profit ($100/R)"
+      },
+      {
+        "val": "43",
+        "label": "Executed Trades (7.6/mo)"
+      },
+      {
+        "val": "62.79% (27W / 16L)",
+        "label": "Verified Win Rate"
+      },
+      {
+        "val": "1 : 2.00",
+        "label": "Strict Fixed RR (SL >= $10.00, 2.00×ATR14)"
+      },
+      {
+        "val": "3.21",
+        "label": "Profit Factor (After $0.50/oz Cost)"
+      },
+      {
+        "val": "3.12R ($312.00)",
+        "label": "Max Closed Drawdown"
+      },
+      {
+        "val": "11.71",
+        "label": "Calmar Ratio (NetR / MaxDDR)"
+      },
+      {
+        "val": "+0.83R",
+        "label": "Expectancy Per Trade"
+      },
+      {
+        "val": "14T · 66.7% (+11.6R)",
+        "label": "Out-of-Sample Split (TE)"
+      },
+      {
+        "val": "60.96% / 40/mo",
+        "label": "Combined N01–N05 Portfolio Profile"
+      }
+    ],
+    "kpiRows": [
+      {
+        "label": "Total Executed Trades",
+        "val": "43 trades (7.6/mo)"
+      },
+      {
+        "label": "Winning Trades",
+        "val": "27 trades (62.79%)"
+      },
+      {
+        "label": "Losing Trades",
+        "val": "16 trades (37.21%)"
+      },
+      {
+        "label": "Net Profit ($100/R)",
+        "val": "+$3653.45 (+36.53R)"
+      },
+      {
+        "label": "Profit Factor",
+        "val": "3.21"
+      },
+      {
+        "label": "Calmar Ratio",
+        "val": "11.71"
+      },
+      {
+        "label": "Max Closed Drawdown",
+        "val": "3.12R ($312.00)"
+      },
+      {
+        "label": "Transaction Costs",
+        "val": "$0.50/oz RT baked ($0.25/side)"
+      },
+      {
+        "label": "Risk Governance",
+        "val": "Strict 1:2.00 RR · SL >= $10.00 (2.00×ATR14)"
+      }
+    ],
+    "payoff": {
+      "avgWin": "+1.95R (~$195 net)",
+      "avgLoss": "−1.04R (~$104 net)",
+      "payoffRatio": "2.00 : 1",
+      "breakevenWinRate": "33.8%",
+      "actualWinRate": "62.79%",
+      "winRate": "62.79%",
+      "lossRate": "37.21%",
+      "expectancy": "+0.83R / trade",
+      "totalTrades": 43,
+      "totalPnl": "+$3653.45 (+36.53R)",
+      "profitFactor": "3.21",
+      "avgR": "+2.00R",
+      "distribution": [
+        {
+          "label": "+2R (TP 1:2)",
+          "count": 27,
+          "pct": 62.8
+        },
+        {
+          "label": "-1R (SL)",
+          "count": 16,
+          "pct": 37.2
+        }
+      ]
+    },
+    "longStats": {
+      "trades": "7 (16.3%)",
+      "pnl": "+10.80R",
+      "winRate": "85.70%",
+      "pf": "11.00"
+    },
+    "shortStats": {
+      "trades": "36 (83.7%)",
+      "pnl": "+25.73R",
+      "winRate": "58.30%",
+      "pf": "2.72"
+    },
+    "regimes": [
+      {
+        "name": "1. Training Split (TR · Bars 0–5646)",
+        "period": "Jul – Aug 2026",
+        "trades": "15",
+        "pnl": "+17.5R",
+        "winRate": "73.3%",
+        "pf": "4.8",
+        "dd": "1.1R"
+      },
+      {
+        "name": "2. Validation Split (VA · Bars 5646–8469)",
+        "period": "Sep – Oct 2026",
+        "trades": "14",
+        "pnl": "+7.4R",
+        "winRate": "50.0%",
+        "pf": "2.0",
+        "dd": "3.1R"
+      },
+      {
+        "name": "3. Out-of-Sample Split (TE · Bars 8469–11292)",
+        "period": "Oct – Dec 21, 2026",
+        "trades": "14",
+        "pnl": "+11.6R",
+        "winRate": "66.7%",
+        "pf": "3.8",
+        "dd": "2.0R"
+      }
+    ],
+    "yearly": [
+      {
+        "year": "2026 (5.69 mo)",
+        "trades": "43",
+        "wl": "27 / 16",
+        "winRate": "62.79%",
+        "pnl": "+$3653.45 (+36.53R)",
+        "returnPct": "+36.5R"
+      }
+    ],
+    "scriptData": {
+      "years": [
+        [
+          "2026",
+          36.5
+        ]
+      ],
+      "mx": 47,
+      "pnl": {
+        "2026": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          2.5,
+          7.6,
+          6.8,
+          7.6,
+          6.8,
+          5.2
+        ]
+      },
+      "cnt": {
+        "2026": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          3,
+          9,
+          8,
+          9,
+          8,
+          6
+        ]
+      },
+      "tot": {
+        "2026": 36.5
+      },
+      "tc": {
+        "2026": 43
+      }
+    }
   }
 }

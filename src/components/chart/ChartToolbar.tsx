@@ -32,6 +32,11 @@ const DEFAULT_PINE_STRATEGIES = [
   { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1", badge: "83.3% WR" },
   { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1", badge: "88.0% WR" },
   { id: "Q10", name: "Engulfing Reversal Macro E480 1:1", badge: "73.9% WR" },
+  { id: "N01", name: "London ROC Z-Score 1H/4H 1:2", badge: "60.5% WR" },
+  { id: "N02", name: "EU LinReg Residual Z-Score 1:2", badge: "58.2% WR" },
+  { id: "N03", name: "NY1 Keltner ATR-Z 4H 1:2", badge: "61.5% WR" },
+  { id: "N04", name: "NY2 BB Z-Hook ADX<32 4H 1:2", badge: "62.5% WR" },
+  { id: "N05", name: "Late TP-Z (TWAP) ADX<32 4H 1:2", badge: "62.8% WR" },
 ];
 
 function formatCountdown(targetMs: number): string {
@@ -232,12 +237,12 @@ export function ChartToolbar({
           <span style={{ color: isLive ? "#e4e4e7" : "inherit" }}>{isLive ? "Live" : "Connecting"}</span>
         </div>
 
-        {/* Direct Link to Combined All-Strategies Chart */}
+        {/* Direct Links to Combined All, 1:1 RR & 1:2 RR Charts */}
         <Link
           href="/chart/all"
           className="chart-btn-clean chart-nav-link"
           style={{ touchAction: "manipulation", textDecoration: "none" }}
-          title="View all strategies on one combined chart"
+          title="View all 11 strategies on one combined chart"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -246,6 +251,24 @@ export function ChartToolbar({
             <rect x="14" y="14" width="7" height="7" rx="1" />
           </svg>
           <span>All</span>
+        </Link>
+
+        <Link
+          href="/chart/all/1-1"
+          className="chart-btn-clean chart-nav-link"
+          style={{ touchAction: "manipulation", textDecoration: "none" }}
+          title="Combined chart for 1:1 RR strategies (Q01–Q10)"
+        >
+          <span>1:1</span>
+        </Link>
+
+        <Link
+          href="/chart/all/1-2"
+          className="chart-btn-clean chart-nav-link"
+          style={{ touchAction: "manipulation", textDecoration: "none" }}
+          title="Combined chart for 1:2 RR strategies (N01–N05)"
+        >
+          <span>1:2</span>
         </Link>
 
         {/* Direct Link to Profile */}

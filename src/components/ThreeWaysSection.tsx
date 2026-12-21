@@ -5,9 +5,9 @@ import { DemoPreviewModal } from "./DemoPreviewModal";
 
 const ALERTS_FEED = [
   "Entry signal · Q01 · XAUUSD (Long)",
-  "Exit signal · Q02 · XAUUSD (Take profit +1.00R)",
+  "Exit signal · N04 · XAUUSD (Take profit +2.00R)",
   "Asian sweep · Q05 · XAUUSD (Short)",
-  "TWAP reversion · Q09 · XAUUSD (Take profit +1.00R)",
+  "CCI14 Breakout · N05 · XAUUSD (Take profit +2.00R)",
 ];
 
 export function ThreeWaysSection() {

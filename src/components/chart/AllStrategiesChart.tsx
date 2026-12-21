@@ -6,14 +6,34 @@ import { StratMarketLogo } from "@/components/StratMarketLogo";
 import { MarketCandle } from "@/lib/market-data";
 import "./all-strategies.css";
 
-const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
-  { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1" },
-  { id: "Q02", name: "Intraday TWAP Z-Score 4H 1:1" },
-  { id: "Q04", name: "London Pinbar Rejection 4H 1:1" },
-  { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1" },
-  { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1" },
-  { id: "Q10", name: "Engulfing Reversal Macro E480 1:1" },
+export type RRGroupMode = "all" | "1:1" | "1:2";
+
+export function parseRRGroupParam(raw?: string | string[]): RRGroupMode {
+  const val = Array.isArray(raw) ? raw[0] : raw;
+  if (!val) return "all";
+  const norm = decodeURIComponent(val).trim().toLowerCase();
+  if (norm === "1:1" || norm === "1-1" || norm === "1_1" || norm === "11" || norm === "q") return "1:1";
+  if (norm === "1:2" || norm === "1-2" || norm === "1_2" || norm === "12" || norm === "n") return "1:2";
+  return "all";
+}
+
+const FALLBACK_STRATEGIES: Array<{ id: string; name: string; rrRatio: "1:1" | "1:2" }> = [
+  { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1", rrRatio: "1:1" },
+  { id: "Q02", name: "Intraday TWAP Z-Score 4H 1:1", rrRatio: "1:1" },
+  { id: "Q04", name: "London Pinbar Rejection 4H 1:1", rrRatio: "1:1" },
+  { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1", rrRatio: "1:1" },
+  { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1", rrRatio: "1:1" },
+  { id: "Q10", name: "Engulfing Reversal Macro E480 1:1", rrRatio: "1:1" },
+  { id: "N01", name: "London ROC Z-Score 1H/4H 1:2", rrRatio: "1:2" },
+  { id: "N02", name: "EU LinReg Residual Z-Score 1:2", rrRatio: "1:2" },
+  { id: "N03", name: "NY1 Keltner ATR-Z 4H 1:2", rrRatio: "1:2" },
+  { id: "N04", name: "NY2 BB Z-Hook ADX<32 4H 1:2", rrRatio: "1:2" },
+  { id: "N05", name: "Late TP-Z (TWAP) ADX<32 4H 1:2", rrRatio: "1:2" },
 ];
+
+function getStrategyRR(s: { id: string; rrRatio?: "1:1" | "1:2" }): "1:1" | "1:2" {
+  return s.rrRatio || (s.id.toUpperCase().startsWith("N") ? "1:2" : "1:1");
+}
 
 type LineStyleValue = "solid" | "dashed";
 interface ZoneStyleSet {
@@ -107,19 +127,36 @@ interface VelaWorkspaceInstance {
 
 interface Props {
   initialUser: { id: string; name: string; email: string };
-  initialStrategies?: Array<{ id: string; name: string }>;
+  initialStrategies?: Array<{ id: string; name: string; rrRatio?: "1:1" | "1:2" }>;
+  initialGroup?: RRGroupMode;
 }
 
 function isLiveTrade(tb: TradeBox): boolean {
   return tb.id === "tb-active" || Boolean(tb.isOpen);
 }
 
-export function AllStrategiesChart({ initialStrategies }: Props) {
+export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: Props) {
   const strategyList = useMemo(
     () => (initialStrategies && initialStrategies.length > 0 ? initialStrategies : FALLBACK_STRATEGIES),
     [initialStrategies]
   );
   const strategyIds = useMemo(() => strategyList.map((s) => s.id), [strategyList]);
+  const [activeGroup, setActiveGroup] = useState<RRGroupMode>(initialGroup);
+  const groupStrategyList = useMemo(
+    () => (activeGroup === "all" ? strategyList : strategyList.filter((s) => getStrategyRR(s) === activeGroup)),
+    [strategyList, activeGroup]
+  );
+  const groupStrategyIds = useMemo(() => groupStrategyList.map((s) => s.id), [groupStrategyList]);
+  const rrCounts = useMemo(() => {
+    let c11 = 0;
+    let c12 = 0;
+    for (const s of strategyList) {
+      if (getStrategyRR(s) === "1:2") c12++;
+      else c11++;
+    }
+    return { all: strategyList.length, r11: c11, r12: c12 };
+  }, [strategyList]);
+
   const strategyNameMap = useMemo(() => {
     const map: Record<string, string> = {};
     for (const s of strategyList) map[s.id] = s.name;
@@ -137,7 +174,10 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
   const [strategyData, setStrategyData] = useState<Record<string, StrategyData>>({});
-  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => new Set(strategyIds));
+  const [activeFilters, setActiveFilters] = useState<Set<string>>(() => {
+    const subset = initialGroup === "all" ? strategyList : strategyList.filter((s) => getStrategyRR(s) === initialGroup);
+    return new Set(subset.map((s) => s.id));
+  });
   const [hoveredStrategy, setHoveredStrategy] = useState<string | null>(null);
   const [livePrice, setLivePrice] = useState<number | null>(null);
   const [railOpen, setRailOpen] = useState(true);
@@ -452,42 +492,67 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
     return () => clearInterval(iv);
   }, []);
 
-  // Derived metrics & live trades list (shown cleanly in Inspector Rail instead of crashing on canvas)
-  const allVisible = activeFilters.size === strategyIds.length;
+  // Derived metrics & live trades list (filtered to active RR group)
+  const allVisible = groupStrategyIds.length > 0 && groupStrategyIds.every((id) => activeFilters.has(id));
   const liveTrades = useMemo(() => {
     const out: TradeBox[] = [];
-    for (const id of strategyIds) {
+    for (const id of groupStrategyIds) {
       const boxes = strategyData[id]?.tradeBoxes || [];
       const open = boxes.find(isLiveTrade);
       if (open) out.push(open);
     }
     return out;
-  }, [strategyIds, strategyData]);
+  }, [groupStrategyIds, strategyData]);
 
   const liveStrategySet = useMemo(() => new Set(liveTrades.map((t) => t.strategyId)), [liveTrades]);
 
   const totalVisibleTrades = useMemo(
     () =>
-      strategyIds.reduce(
+      groupStrategyIds.reduce(
         (sum, id) => sum + (activeFilters.has(id) ? strategyData[id]?.tradeBoxes?.length || 0 : 0),
         0
       ),
-    [strategyIds, activeFilters, strategyData]
+    [groupStrategyIds, activeFilters, strategyData]
   );
 
-  const toggleStrategy = useCallback((stratId: string, isolate = false) => {
-    setActiveFilters((prev) => {
-      if (isolate) {
-        return prev.size === 1 && prev.has(stratId) ? new Set(strategyIds) : new Set([stratId]);
+  const selectGroup = useCallback(
+    (group: RRGroupMode) => {
+      const subset =
+        group === "all"
+          ? strategyList
+          : strategyList.filter((s) => getStrategyRR(s) === group);
+      setActiveGroup(group);
+      setActiveFilters(new Set(subset.map((s) => s.id)));
+      setHoveredStrategy(null);
+      if (typeof window !== "undefined") {
+        const targetPath =
+          group === "1:1" ? "/chart/all/1-1" : group === "1:2" ? "/chart/all/1-2" : "/chart/all";
+        if (window.location.pathname !== targetPath) {
+          window.history.replaceState(null, "", targetPath);
+        }
       }
-      const next = new Set(prev);
-      if (next.has(stratId)) next.delete(stratId);
-      else next.add(stratId);
-      return next;
-    });
-  }, [strategyIds]);
+    },
+    [strategyList]
+  );
 
-  const showAll = useCallback(() => setActiveFilters(new Set(strategyIds)), [strategyIds]);
+  const toggleStrategy = useCallback(
+    (stratId: string, isolate = false) => {
+      setActiveFilters((prev) => {
+        if (isolate) {
+          return prev.size === 1 && prev.has(stratId)
+            ? new Set(groupStrategyIds)
+            : new Set([stratId]);
+        }
+        const next = new Set(prev);
+        if (next.has(stratId)) next.delete(stratId);
+        else next.add(stratId);
+        return next;
+      });
+    },
+    [groupStrategyIds]
+  );
+
+  const showAll = useCallback(() => setActiveFilters(new Set(groupStrategyIds)), [groupStrategyIds]);
   const clearAll = useCallback(() => setActiveFilters(new Set()), []);
 
   return (
@@ -511,18 +576,45 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
           </div>
         </div>
 
-        {/* Center: Clean Monochrome Segmented Filter Track */}
-        <div className="asc-topbar-center">
+        {/* Center: RR Portfolio Mode + Clean Monochrome Segmented Filter Track */}
+        <div className="asc-topbar-center" style={{ gap: "8px" }}>
+          <div className="asc-rr-tabs" role="group" aria-label="Risk-Reward Chart View">
+            <button
+              type="button"
+              className={`asc-rr-tab ${activeGroup === "all" ? "is-active" : ""}`}
+              onClick={() => selectGroup("all")}
+              title="All Strategies Combined Chart (1:1 + 1:2)"
+            >
+              All ({rrCounts.all})
+            </button>
+            <button
+              type="button"
+              className={`asc-rr-tab ${activeGroup === "1:1" ? "is-active" : ""}`}
+              onClick={() => selectGroup("1:1")}
+              title="1:1 RR Portfolio Combined Chart (Q01–Q10)"
+            >
+              1:1 ({rrCounts.r11})
+            </button>
+            <button
+              type="button"
+              className={`asc-rr-tab ${activeGroup === "1:2" ? "is-active" : ""}`}
+              onClick={() => selectGroup("1:2")}
+              title="1:2 RR Portfolio Combined Chart (N01–N05)"
+            >
+              1:2 ({rrCounts.r12})
+            </button>
+          </div>
+
           <div className="asc-filter-track" role="group" aria-label="Filter strategies">
             <button
               type="button"
               className={`asc-filter-chip ${allVisible ? "is-active" : ""}`}
               onClick={showAll}
-              title="Show all strategies"
+              title="Show all strategies in current view"
             >
               All
             </button>
-            {strategyIds.map((id) => {
+            {groupStrategyIds.map((id) => {
               const active = activeFilters.has(id);
               const isSpot = hoveredStrategy === id;
               const hasLive = liveStrategySet.has(id);
@@ -585,6 +677,29 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
 
       {/* ── Mobile Filter Strip ────────────────────────────────────────────── */}
       <div className="asc-mobile-strip">
+        <div className="asc-rr-tabs" role="group" aria-label="Risk-Reward Chart View">
+          <button
+            type="button"
+            className={`asc-rr-tab ${activeGroup === "all" ? "is-active" : ""}`}
+            onClick={() => selectGroup("all")}
+          >
+            All ({rrCounts.all})
+          </button>
+          <button
+            type="button"
+            className={`asc-rr-tab ${activeGroup === "1:1" ? "is-active" : ""}`}
+            onClick={() => selectGroup("1:1")}
+          >
+            1:1 ({rrCounts.r11})
+          </button>
+          <button
+            type="button"
+            className={`asc-rr-tab ${activeGroup === "1:2" ? "is-active" : ""}`}
+            onClick={() => selectGroup("1:2")}
+          >
+            1:2 ({rrCounts.r12})
+          </button>
+        </div>
         <button
           type="button"
           className={`asc-filter-chip ${allVisible ? "is-active" : ""}`}
@@ -592,7 +707,7 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
         >
           All
         </button>
-        {strategyIds.map((id) => {
+        {groupStrategyIds.map((id) => {
           const active = activeFilters.has(id);
           const hasLive = liveStrategySet.has(id);
           return (
@@ -663,7 +778,7 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
                 <div className="asc-summary-stat">
                   <span className="asc-summary-label">Visible</span>
                   <span className="asc-summary-val">
-                    {activeFilters.size}/{strategyIds.length}
+                    {activeFilters.size}/{groupStrategyIds.length}
                   </span>
                 </div>
                 <div className="asc-summary-stat">
@@ -747,11 +862,12 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
                 </div>
 
                 <div className="asc-strat-list">
-                  {strategyList.map((s) => {
+                  {groupStrategyList.map((s) => {
                     const active = activeFilters.has(s.id);
                     const isSpot = hoveredStrategy === s.id;
                     const hasLive = liveStrategySet.has(s.id);
                     const count = strategyData[s.id]?.tradeBoxes?.length || 0;
+                    const rr = getStrategyRR(s);
                     return (
                       <div
                         key={s.id}
@@ -774,6 +890,7 @@ export function AllStrategiesChart({ initialStrategies }: Props) {
                         <div className="asc-strat-info">
                           <div className="asc-strat-top">
                             <span className="asc-strat-id">{s.id}</span>
+                            <span className={`asc-rr-pill ${rr === "1:2" ? "is-rr2" : ""}`}>{rr}</span>
                             {hasLive && <span className="asc-strat-live-tag">LIVE</span>}
                           </div>
                           <span className="asc-strat-name">{s.name}</span>

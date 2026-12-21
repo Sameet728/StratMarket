@@ -244,7 +244,7 @@ async function ensureIndexesAndSeed(db: Db): Promise<void> {
     }
 
     // 4. Ensure guaranteed alert preferences for active NextGen strategies exist in Atlas (without overwriting user opt-outs)
-    const qIds = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"];
+    const qIds = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10", "N01", "N02", "N03", "N04", "N05"];
     const guaranteedPrefs = [
       ...qIds.map((qid) => ({ userId: "usr_sam_01", strategyId: qid, destination: "sameetpisal728@gmail.com" })),
       { userId: "usr_sam_01", strategyId: "ALL", destination: "sameetpisal728@gmail.com" },

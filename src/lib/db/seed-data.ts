@@ -1,7 +1,9 @@
 // Seed data for StratMarket - Elvaris Capital Algorithmic Trading Strategies
-// Incorporates the 6 Live NextGen Best-6 (P-D) 15M 1:1 RR Strategies (Q01, Q02, Q04, Q05, Q09, Q10) + legacy archived SM/PS/PY series
+// Incorporates the 6 Live NextGen Best-6 (P-D) 15M 1:1 RR Strategies (Q01, Q02, Q04, Q05, Q09, Q10)
+// + 5 Live NextGen 15M 1:2 RR Strategies (N01–N05) + legacy archived SM/PS/PY series
 
 import qCatalogData from "@/lib/data/qCatalog.json";
+import nCatalogData from "@/lib/data/nCatalog.json";
 import smCatalogData from "@/lib/data/smCatalog.json";
 
 export interface PineParams {
@@ -87,6 +89,7 @@ export interface StrategySeedItem {
   instrument: string;
   timeframe: string;
   category: string;
+  rrRatio?: "1:1" | "1:2";
   currentVersion: string;
   visibilityStatus: "PUBLIC" | "PRIVATE" | "DRAFT" | "ARCHIVED";
   trialEligibility: boolean;
@@ -497,6 +500,7 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
     instrument: "XAUUSD",
     timeframe: "M15",
     category: q.category,
+    rrRatio: "1:1" as const,
     currentVersion: "1.0.0",
     visibilityStatus: "PUBLIC" as const,
     trialEligibility: true,
@@ -547,6 +551,68 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
     },
     equitySeries: q.equitySeries,
     drawdownSeries: q.drawdownSeries,
+  })),
+
+  ...(nCatalogData as any[]).map((n) => ({
+    id: n.id,
+    slug: n.slug,
+    name: n.name,
+    description: n.desc,
+    implementationType: "PINE_SCRIPT" as const,
+    instrument: "XAUUSD",
+    timeframe: "M15",
+    category: n.category,
+    rrRatio: "1:2" as const,
+    currentVersion: "1.0.0",
+    visibilityStatus: "PUBLIC" as const,
+    trialEligibility: true,
+    supportedUsageModes: ["chart", "alert", "broker"],
+    netProfitUsd: n.netProfitUsd,
+    pineParams: {
+      bandLength: 48,
+      bandMult: 1.5,
+      emaMacroLen: 480,
+      emaFastLen: 20,
+      atrLen: 14,
+      offsetVal: 0.0,
+      crashFilterAtr: 1.0,
+      rsiLen: 9,
+      rsiLongThresh: 35,
+      rsiShortThresh: 65,
+      tpDist: n.tpDist,
+      slDist: n.slDist,
+      sessionStart: 0,
+      sessionEnd: 23,
+      excludeHour12: false,
+      maxDailyLosses: 0,
+      maxDailyTrades: 10,
+    },
+    metrics: {
+      netReturn: n.netReturn,
+      maxDrawdown: n.maxDrawdown,
+      profitFactor: n.profitFactor,
+      winRate: n.winRate,
+      calmarRatio: n.calmarRatio,
+      totalTrades: n.totalTrades,
+      averageTrade: n.averageTrade,
+      sharpeRatio: n.sharpeRatio,
+      backtestPeriod: "2026-06-30 to 2026-12-21 (11,292 M15 bars · 5.69 mo)",
+      transactionCosts: "Constant $100/R risk sizing (qty = $100/SL), $0.50/oz RT commission baked",
+      slippageAssumptions: "Next-bar open entry (process_orders_on_close=false), zero lookahead",
+      dataSource: "TradingView Institutional Feed (FOREXCOM:XAUUSD M15)",
+      validationType: "BACKTESTED" as const,
+      isDemo: false,
+    },
+    researchReport: {
+      hypothesis: n.desc,
+      methodology: "Verified across 11,292 confirmed FOREXCOM:XAUUSD M15 bars (Jun 30 – Dec 21, 2026) with zero lookahead, causal native 1H/4H EMA accumulators, bar_index >= 850 warmup, and next-bar open execution.",
+      riskRules: `SL = max($10.00, ${n.atrMult} × ATR14), TP = 2.00 × SL (strict 1:2.00 fixed RR), qty = $100/SL, $0.50/oz round-trip commission baked.`,
+      knownLimitations: "Strict 15-Minute (M15) FOREXCOM:XAUUSD calibration; avoids lookahead via native 1H/4H tracking.",
+      dataCleaning: "Direct TradingView FOREXCOM:XAUUSD continuous 15M historical series with causal intrabar verification.",
+      executionProtocol: "Live 24x7 Oracle VPS AST Pine Script engine dispatching confirmed bar-open alerts to Email, Telegram & MT5 relays.",
+    },
+    equitySeries: n.equitySeries,
+    drawdownSeries: n.drawdownSeries,
   })),
 
   ...(smCatalogData as any[]).map((sm) => {
@@ -700,7 +766,7 @@ export const INITIAL_PLANS = [
     currency: "USD",
     priceDisplay: "$199 / month",
     features: [
-      "Every listed Best-6 NextGen strategy (Q01, Q02, Q04, Q05, Q09, Q10)",
+      "All 11 NextGen 1:1 & 1:2 RR strategies (Q01–Q10 & N01–N05)",
       "All new strategy versions and releases",
       "Instant priority email signal alerts",
       "Interactive chart visualization with entry/exits",
@@ -736,6 +802,7 @@ export function getStrategySortOrder(s: { id: string; implementationType?: strin
   const numMatch = upper.match(/\d+/);
   const num = numMatch ? parseInt(numMatch[0], 10) : 999;
   if (/^Q\d+/.test(upper)) return num;
+  if (/^N\d+/.test(upper)) return 10 + num;
   if (upper.startsWith("SM-")) return 20 + num;
   if (upper.startsWith("PS-")) return 50 + num;
   if (s.implementationType === "PINE_SCRIPT") return 15 + num;

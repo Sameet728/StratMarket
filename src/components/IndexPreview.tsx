@@ -14,7 +14,7 @@ export function IndexPreview({ initialStrategies }: IndexPreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null);
   const hoveredRef = useRef<boolean>(false);
 
-  const previewList = initialStrategies.slice(0, 6);
+  const previewList = initialStrategies.slice(0, 11);
 
   useEffect(() => {
     hoveredRef.current = Boolean(hoveredStrategy);

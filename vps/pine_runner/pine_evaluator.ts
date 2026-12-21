@@ -365,6 +365,11 @@ export class PineStrategyRunner {
             // Only dispatch on initial attach if an event fired on the very latest confirmed bar within 20 minutes
             return ev.barTime === barTime && Date.now() - ev.barTime <= 20 * 60 * 1000;
           }
+          // For process_orders_on_close=false strategies: the entry was already emitted & dispatched
+          // when the triggering signal bar closed (queuedFromBarTime <= prevBarTime). Avoid duplicate next-bar-open dispatch.
+          if (ev.signalType === "ENTRY" && ev.queuedFromBarTime && ev.queuedFromBarTime <= prevBarTime) {
+            return false;
+          }
           return ev.barTime > prevBarTime && ev.barTime <= barTime;
         });
 

@@ -103,4 +103,40 @@ plot(slow, "Slow EMA")
       expect(res.success).toBe(true);
     }
   });
+
+  it("parses and executes all 5 1:2 RR Pine strategies (N01-N05) cleanly and honors process_orders_on_close=false", () => {
+    const nDir = path.join(process.cwd(), "NextGen_15M_65WR5_1to2RR");
+    const files = fs.readdirSync(nDir).filter((f) => f.endsWith(".pine")).sort();
+    expect(files.length).toBe(5);
+    const candles = generateSyntheticGoldCandles(950);
+    for (const f of files) {
+      const code = fs.readFileSync(path.join(nDir, f), "utf-8");
+      const meta = extractPineMetadata(code);
+      expect(meta.parseValid).toBe(true);
+      const res = executePineScript(code, candles, { instrument: "XAUUSD", timeframe: "M15" });
+      expect(res.success).toBe(true);
+    }
+
+    const nextOpenScript = `
+//@version=5
+strategy("Next Bar Open Fill Test", overlay=true, process_orders_on_close=false)
+if bar_index == 5 and strategy.position_size == 0
+    strategy.entry("E1", strategy.long)
+    strategy.exit("X1", from_entry="E1", limit=open + 20, stop=open - 10)
+`;
+    const smallCandles: PineCandle[] = Array.from({ length: 12 }, (_, idx) => ({
+      time: Date.UTC(2026, 10, 20, 0, idx * 15, 0),
+      open: 4000 + idx * 5,
+      high: 4002 + idx * 5,
+      low: 3998 + idx * 5,
+      close: 4001 + idx * 5,
+    }));
+    const fillRes = executePineScript(nextOpenScript, smallCandles, { instrument: "XAUUSD", timeframe: "M15" });
+    expect(fillRes.success).toBe(true);
+    const entryEv = fillRes.events.find((e) => e.signalType === "ENTRY");
+    expect(entryEv).toBeDefined();
+    expect(entryEv?.barIndex).toBe(6);
+    expect(entryEv?.entryPrice).toBe(smallCandles[6].open);
+    expect(entryEv?.queuedFromBarTime).toBe(smallCandles[5].time);
+  });
 });

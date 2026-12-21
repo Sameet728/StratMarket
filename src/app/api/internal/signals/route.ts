@@ -33,6 +33,11 @@ function normalizeStrategyId(raw?: string): string {
     const num = parseInt(qMatch[1] || qMatch[2], 10);
     if (num >= 1 && num <= 12) return `Q${String(num).padStart(2, "0")}`;
   }
+  const nMatch = s.match(/^N-?0?(\d{1,2})\b|^N(\d{2})_/);
+  if (nMatch) {
+    const num = parseInt(nMatch[1] || nMatch[2], 10);
+    if (num >= 1 && num <= 10) return `N${String(num).padStart(2, "0")}`;
+  }
   if (s === "SM01" || s === "SM-01" || s.includes("QUANTILE")) return "SM-01";
   if (s === "SM02" || s === "SM-02" || s.includes("ANCHORED") || s.includes("VWAP")) return "SM-02";
   if (s === "SM03" || s === "SM-03" || s.includes("LINREG")) return "SM-03";
