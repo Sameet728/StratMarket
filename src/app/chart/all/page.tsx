@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { AllStrategiesChart, parseRRGroupParam } from "@/components/chart/AllStrategiesChart";
+import { AllStrategiesChart } from "@/components/chart/AllStrategiesChart";
+import { parseRRGroupParam } from "@/lib/chart-groups";
 import type { Metadata } from "next";
 
 export const instant = false;

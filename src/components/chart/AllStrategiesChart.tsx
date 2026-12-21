@@ -4,18 +4,10 @@ import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { StratMarketLogo } from "@/components/StratMarketLogo";
 import { MarketCandle } from "@/lib/market-data";
+import { RRGroupMode, getStrategyRR } from "@/lib/chart-groups";
 import "./all-strategies.css";
 
-export type RRGroupMode = "all" | "1:1" | "1:2";
-
-export function parseRRGroupParam(raw?: string | string[]): RRGroupMode {
-  const val = Array.isArray(raw) ? raw[0] : raw;
-  if (!val) return "all";
-  const norm = decodeURIComponent(val).trim().toLowerCase();
-  if (norm === "1:1" || norm === "1-1" || norm === "1_1" || norm === "11" || norm === "q") return "1:1";
-  if (norm === "1:2" || norm === "1-2" || norm === "1_2" || norm === "12" || norm === "n") return "1:2";
-  return "all";
-}
+export type { RRGroupMode };
 
 const FALLBACK_STRATEGIES: Array<{ id: string; name: string; rrRatio: "1:1" | "1:2" }> = [
   { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1", rrRatio: "1:1" },
@@ -30,10 +22,6 @@ const FALLBACK_STRATEGIES: Array<{ id: string; name: string; rrRatio: "1:1" | "1
   { id: "N04", name: "NY2 BB Z-Hook ADX<32 4H 1:2", rrRatio: "1:2" },
   { id: "N05", name: "Late TP-Z (TWAP) ADX<32 4H 1:2", rrRatio: "1:2" },
 ];
-
-function getStrategyRR(s: { id: string; rrRatio?: "1:1" | "1:2" }): "1:1" | "1:2" {
-  return s.rrRatio || (s.id.toUpperCase().startsWith("N") ? "1:2" : "1:1");
-}
 
 type LineStyleValue = "solid" | "dashed";
 interface ZoneStyleSet {
@@ -183,6 +171,13 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
   const [railOpen, setRailOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
 
+  const activeFiltersRef = useRef(activeFilters);
+  activeFiltersRef.current = activeFilters;
+  const hoveredStrategyRef = useRef(hoveredStrategy);
+  hoveredStrategyRef.current = hoveredStrategy;
+  const showBoxesRef = useRef(showBoxes);
+  showBoxesRef.current = showBoxes;
+
   // Sync mobile detection; default rail collapsed on small screens so chart fills viewport
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 820px)");
@@ -195,17 +190,47 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Fetch all strategy series in parallel
+  // Fetch all strategy series efficiently in ONE combined API call (with per-strategy fallback)
   const fetchAllStrategies = useCallback(
     async (signal?: AbortSignal) => {
+      const dataMap: Record<string, StrategyData> = {};
+      let masterCandles: MarketCandle[] = [];
+
+      try {
+        const batchRes = await fetch("/api/chart/all/series?count=5000&timeframe=15", { signal });
+        if (batchRes.status === 401) {
+          throw new Error("Sign in required to stream live charts.");
+        }
+        const batchJson = await batchRes.json();
+        if (batchJson?.success && Array.isArray(batchJson.candles) && batchJson.candles.length > 0) {
+          masterCandles = batchJson.candles;
+          for (const stratId of strategyIds) {
+            const entry = batchJson.strategies?.[stratId];
+            const boxes: TradeBox[] = ((entry?.tradeBoxes || []) as Array<Omit<TradeBox, "strategyId">>).map((b) => ({
+              ...b,
+              strategyId: stratId,
+            }));
+            dataMap[stratId] = {
+              strategyId: stratId,
+              candles: [],
+              tradeBoxes: boxes,
+              loaded: Boolean(entry),
+              error: !entry,
+            };
+          }
+          return { dataMap, masterCandles };
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && (err.name === "AbortError" || err.message.includes("Sign in required"))) {
+          throw err;
+        }
+      }
+
       const results = await Promise.allSettled(
         strategyIds.map((id) =>
           fetch(`/api/chart/${id}/series?count=5000&timeframe=15`, { signal }).then((r) => r.json())
         )
       );
-
-      const dataMap: Record<string, StrategyData> = {};
-      let masterCandles: MarketCandle[] = [];
 
       results.forEach((result, idx) => {
         const stratId = strategyIds[idx];
@@ -217,7 +242,7 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
           }));
           dataMap[stratId] = {
             strategyId: stratId,
-            candles: d.candles || [],
+            candles: [],
             tradeBoxes: boxes,
             loaded: true,
             error: false,
@@ -397,10 +422,12 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
         const { dataMap, masterCandles } = await fetchAllStrategies(ctrl.signal);
         if (disposed) return;
 
-        setStrategyData(dataMap);
-        if (masterCandles.length > 0) {
-          setLivePrice(masterCandles[masterCandles.length - 1].close);
+        if (!masterCandles || masterCandles.length === 0) {
+          throw new Error("Unable to load XAUUSD 15m candles. Please retry or sign in again.");
         }
+
+        setStrategyData(dataMap);
+        setLivePrice(masterCandles[masterCandles.length - 1].close);
 
         const { VelaWorkspace } = await import("@luxalgo/vela/workspace");
         if (disposed || !containerRef.current) return;
@@ -438,7 +465,7 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
         obs.observe(containerRef.current, { childList: true, subtree: true });
 
         mountTradeBoxes(wsInstance, dataMap);
-        applyDrawingState(new Set(strategyIds), null, true);
+        applyDrawingState(activeFiltersRef.current, hoveredStrategyRef.current, showBoxesRef.current);
         setStatus("LIVE");
         setLoading(false);
         setError(null);
@@ -468,11 +495,11 @@ export function AllStrategiesChart({ initialStrategies, initialGroup = "all" }: 
     applyDrawingState(activeFilters, hoveredStrategy, showBoxes);
   }, [activeFilters, hoveredStrategy, showBoxes, applyDrawingState]);
 
-  // Live price polling
+  // Live price polling (lightweight candle-only poll — avoids re-running Pine AST every 2s)
   useEffect(() => {
     const iv = setInterval(async () => {
       try {
-        const r = await fetch(`/api/chart/${primaryStrategyIdRef.current}/series?count=2&timeframe=15`, {
+        const r = await fetch(`/api/market-data/candles?symbol=XAUUSD&timeframe=15&count=10`, {
           cache: "no-store",
         });
         if (!r.ok) return;

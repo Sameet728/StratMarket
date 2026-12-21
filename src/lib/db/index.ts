@@ -952,6 +952,7 @@ export const db = {
             instrument: doc.instrument || seedFallback?.instrument || "XAUUSD",
             timeframe: doc.timeframe || seedFallback?.timeframe || "M15",
             category: doc.category || seedFallback?.category || "Mean reversion",
+            rrRatio: doc.rrRatio ?? seedFallback?.rrRatio,
             currentVersion: doc.currentVersion || seedFallback?.currentVersion || "1.0.0",
             visibilityStatus: doc.visibilityStatus || seedFallback?.visibilityStatus || "PRIVATE",
             trialEligibility: doc.trialEligibility ?? seedFallback?.trialEligibility ?? true,
