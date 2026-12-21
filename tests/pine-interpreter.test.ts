@@ -90,10 +90,10 @@ plot(slow, "Slow EMA")
     expect(res.plots.length).toBe(2);
   });
 
-  it("parses and executes all 12 NextGen Q01-Q12 1:1 RR Pine strategies with scientific notation, qty sizing, and commissions", () => {
+  it("parses and executes all 6 Best-6 1:1 RR Pine strategies cleanly", () => {
     const qDir = path.join(process.cwd(), "NextGen_15M_1to1RR_75WR");
     const files = fs.readdirSync(qDir).filter((f) => f.endsWith(".pine")).sort();
-    expect(files.length).toBe(12);
+    expect(files.length).toBe(6);
     const candles = generateSyntheticGoldCandles(920);
     for (const f of files) {
       const code = fs.readFileSync(path.join(qDir, f), "utf-8");

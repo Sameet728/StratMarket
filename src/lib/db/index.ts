@@ -11,16 +11,10 @@ import path from "path";
 const Q_PINE_FILES: Record<string, string> = {
   "Q01": "Q01_15M_CCI20_H4_1to1RR.pine",
   "Q02": "Q02_15M_TWAPZ_H4_1to1RR.pine",
-  "Q03": "Q03_15M_VWAPZ_H4_1to1RR.pine",
   "Q04": "Q04_15M_PinbarZ_H4_1to1RR.pine",
   "Q05": "Q05_15M_WPR14_Asia_H4_1to1RR.pine",
-  "Q06": "Q06_15M_AllSess_4Eng_Boost_1to1RR.pine",
-  "Q07": "Q07_15M_AllSess_5Eng_Boost_1to1RR.pine",
-  "Q08": "Q08_15M_AllSess_11Eng_Boost_1to1RR.pine",
   "Q09": "Q09_15M_TWAP48_E480_1to1RR.pine",
   "Q10": "Q10_15M_EngulfZ_E480_1to1RR.pine",
-  "Q11": "Q11_15M_KC20Reclaim_E480_1to1RR.pine",
-  "Q12": "Q12_15M_RSI9HookZ_H4_1to1RR.pine",
 };
 
 const SM_PINE_FILES: Record<string, string> = {
@@ -355,7 +349,7 @@ class RepositoryStore {
     this.users.set(samBackupUser.id, samBackupUser);
 
     // Guaranteed in-memory fallback alert subscriptions for resilient signal delivery
-    const qIds = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"];
+    const qIds = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"];
     const defaultAlerts: AlertPreferenceRecord[] = [
       ...qIds.map((qid) => ({
         id: `alt_sam_01_${qid.toLowerCase()}`,
@@ -2133,7 +2127,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
     }
 
     if (list.length === 0) {
-      const defaultStrats = ["Q01", "Q02", "Q03", "Q04", "Q05", "Q06", "Q07", "Q08", "Q09", "Q10", "Q11", "Q12"];
+      const defaultStrats = ["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"];
       for (const stratId of defaultStrats) {
         list.push({
           id: `alt_def_${userId}_${stratId.toLowerCase()}`,
@@ -2703,7 +2697,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: userEmail || "",
       chatId: isOwner ? "1095699880" : "",
       enabled: isOwner,
-      strategyAlerts: { "Q01": true, "Q02": true, "Q03": true, "Q04": true, "Q05": true, "Q06": true, "Q07": true, "Q08": true, "Q09": true, "Q10": true, "Q11": true, "Q12": true },
+      strategyAlerts: { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true },
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -2724,7 +2718,7 @@ if (!globalStore.passwordResets) globalStore.passwordResets = new Map();
       userEmail: resolvedEmail.toLowerCase(),
       chatId: data.chatId.trim(),
       enabled: Boolean(data.enabled),
-      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "Q01": true, "Q02": true, "Q03": true, "Q04": true, "Q05": true, "Q06": true, "Q07": true, "Q08": true, "Q09": true, "Q10": true, "Q11": true, "Q12": true },
+      strategyAlerts: data.strategyAlerts || existing?.strategyAlerts || { "Q01": true, "Q02": true, "Q04": true, "Q05": true, "Q09": true, "Q10": true },
       createdAt: existing?.createdAt || new Date(),
       updatedAt: new Date(),
     };

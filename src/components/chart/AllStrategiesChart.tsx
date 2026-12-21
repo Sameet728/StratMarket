@@ -9,16 +9,10 @@ import "./all-strategies.css";
 const FALLBACK_STRATEGIES: Array<{ id: string; name: string }> = [
   { id: "Q01", name: "CCI(20) Hook & 4H Trend 1:1" },
   { id: "Q02", name: "Intraday TWAP Z-Score 4H 1:1" },
-  { id: "Q03", name: "Intraday VWAP Z-Score 4H 1:1" },
   { id: "Q04", name: "London Pinbar Rejection 4H 1:1" },
   { id: "Q05", name: "Asian Williams %R Sweep 4H 1:1" },
-  { id: "Q06", name: "All-Session 4-Engine Boost 1:1" },
-  { id: "Q07", name: "All-Session 5-Engine Boost 1:1" },
-  { id: "Q08", name: "All-Session 11-Engine High-Freq 1:1" },
   { id: "Q09", name: "Rolling 48-Bar TWAP Macro E480 1:1" },
   { id: "Q10", name: "Engulfing Reversal Macro E480 1:1" },
-  { id: "Q11", name: "Keltner(20) Reclaim Macro E480 1:1" },
-  { id: "Q12", name: "RSI(9) Hook + EMA20 Z 4H 1:1" },
 ];
 
 type LineStyleValue = "solid" | "dashed";

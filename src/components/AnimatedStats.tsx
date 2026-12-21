@@ -8,8 +8,8 @@ interface StatItem {
 }
 
 const STATS: StatItem[] = [
-  { target: 12, label: "strategies in the catalogue" },
-  { target: 12, label: "Pine Script v5 strategies" },
+  { target: 6, label: "strategies in the catalogue" },
+  { target: 6, label: "Pine Script v5 strategies" },
   { target: 88, label: "% peak backtest win rate" },
   { target: 7, label: "day demo trial" },
 ];

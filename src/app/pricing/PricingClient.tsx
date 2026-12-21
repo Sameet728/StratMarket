@@ -623,7 +623,7 @@ export function PricingClient({
 
             <h3 style={{ fontSize: 24, fontWeight: 800, color: "#fff", margin: "0 0 6px" }}>All-Access Portfolio</h3>
             <p style={{ color: "var(--mut)", fontSize: 13, margin: "0 0 18px", minHeight: 38 }}>
-              Unconstrained access to every listed Pine Script quantitative trading strategy (Q01 to Q12).
+              Unconstrained access to every listed Pine Script quantitative trading strategy (Best-6 P-D Suite).
             </p>
 
             {/* Price Display */}
@@ -639,10 +639,10 @@ export function PricingClient({
             {/* Strategy Inclusion Highlight Banner */}
             <div style={{ padding: "14px", borderRadius: 12, background: "rgba(255, 255, 255, 0.12)", border: "1px solid rgba(255, 255, 255, 0.12)", marginBottom: 22 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "#ffffff", marginBottom: 4 }}>
-                Unlocks All 12 NextGen Pine Script Strategies Directly:
+                Unlocks All 6 Best-6 (P-D) Pine Script Strategies Directly:
               </div>
               <div style={{ fontSize: 12, color: "#cbd5e1", lineHeight: 1.5 }}>
-                • 12 NextGen 1:1 Fixed RR systems (Q01 to Q12 XAUUSD 15m suite)<br />
+                • 6 NextGen Best-6 1:1 Fixed RR systems (Q01, Q02, Q04, Q05, Q09, Q10 XAUUSD 15m)<br />
                 • Interactive LuxAlgo live charting terminal and execution overlays<br />
                 • Real-time email signal delivery and automated trade brackets
               </div>

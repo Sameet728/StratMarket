@@ -1,5 +1,5 @@
 // Seed data for StratMarket - Elvaris Capital Algorithmic Trading Strategies
-// Incorporates the 12 Live NextGen 15M 1:1 RR 75%+ WR Strategies (Q01 to Q12) + legacy archived SM/PS/PY series
+// Incorporates the 6 Live NextGen Best-6 (P-D) 15M 1:1 RR Strategies (Q01, Q02, Q04, Q05, Q09, Q10) + legacy archived SM/PS/PY series
 
 import qCatalogData from "@/lib/data/qCatalog.json";
 import smCatalogData from "@/lib/data/smCatalog.json";
@@ -530,7 +530,7 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
       totalTrades: q.totalTrades,
       averageTrade: q.averageTrade,
       sharpeRatio: q.sharpeRatio,
-      backtestPeriod: "2026-06-30 to 2026-12-18 (11,272 M15 bars · 5.62 mo)",
+      backtestPeriod: "2026-06-30 to 2026-12-21 (11,292 M15 bars · 5.69 mo)",
       transactionCosts: "Constant $100/R risk sizing (qty = $100/SL), $0.50/oz RT commission baked",
       slippageAssumptions: "Confirmed bar-close execution (process_orders_on_close=true), 1M/5M intrabar verified",
       dataSource: "TradingView Institutional Feed (FOREXCOM:XAUUSD M15)",
@@ -539,7 +539,7 @@ export const INITIAL_STRATEGIES: StrategySeedItem[] = [
     },
     researchReport: {
       hypothesis: q.desc,
-      methodology: "Verified across 11,272 confirmed FOREXCOM:XAUUSD M15 bars (Jun 30 – Dec 18, 2026) with zero lookahead, causal 4H/D1 state accumulators, bar_index >= 850 warmup, and ±20% parameter split audits.",
+      methodology: "Verified across 11,292 confirmed FOREXCOM:XAUUSD M15 bars (Jun 30 – Dec 21, 2026) with zero lookahead, causal 4H/D1 state accumulators, bar_index >= 850 warmup, and ±20% parameter split audits.",
       riskRules: `SL = max($10.00, ${q.atrMult} × ATR14), TP = 1.00 × SL (strict 1:1.00 fixed RR), qty = $100/SL, $0.50/oz round-trip commission baked.`,
       knownLimitations: "Strict 15-Minute (M15) FOREXCOM:XAUUSD calibration; avoids lookahead via native 4H/D1 tracking.",
       dataCleaning: "Direct TradingView FOREXCOM:XAUUSD continuous 15M historical series with 1M/5M intrabar audit.",
@@ -700,7 +700,7 @@ export const INITIAL_PLANS = [
     currency: "USD",
     priceDisplay: "$199 / month",
     features: [
-      "Every listed NextGen strategy (Q01 to Q12)",
+      "Every listed Best-6 NextGen strategy (Q01, Q02, Q04, Q05, Q09, Q10)",
       "All new strategy versions and releases",
       "Instant priority email signal alerts",
       "Interactive chart visualization with entry/exits",

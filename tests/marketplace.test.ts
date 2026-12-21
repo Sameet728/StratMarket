@@ -2,15 +2,17 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/lib/db";
 
 describe("Marketplace Catalogue & Filtering", () => {
-  it("loads exactly 12 NextGen Pine Script strategies in public catalogue and keeps legacy SM-01..07 and PS-01..03 private", async () => {
+  it("loads exactly 6 NextGen Best-6 Pine Script strategies in public catalogue and excludes dropped/legacy strategies", async () => {
     const all = await db.getStrategies();
-    expect(all.length).toBe(12);
+    expect(all.length).toBe(6);
 
     const ps = all.filter((s) => s.implementationType === "PINE_SCRIPT");
-    expect(ps.length).toBe(12);
+    expect(ps.length).toBe(6);
     expect(all.every((s) => s.implementationType === "PINE_SCRIPT")).toBe(true);
     expect(all.find((s) => s.id === "PS-01")).toBeUndefined();
     expect(all.find((s) => s.id === "SM-01")).toBeUndefined();
+    expect(all.find((s) => s.id === "Q03")).toBeUndefined();
+    expect(all.find((s) => s.id === "Q08")).toBeUndefined();
   });
 
   it("filters strategies by instrument, timeframe, and category", async () => {
@@ -18,7 +20,7 @@ describe("Marketplace Catalogue & Filtering", () => {
     expect(gold.every((s) => s.instrument === "XAUUSD")).toBe(true);
 
     const m15 = await db.getStrategies({ timeframe: "M15" });
-    expect(m15.length).toBe(12);
+    expect(m15.length).toBe(6);
     expect(m15.every((s) => s.timeframe === "M15")).toBe(true);
 
     const meanRev = await db.getStrategies({ category: "Mean reversion" });
@@ -35,7 +37,7 @@ describe("Marketplace Catalogue & Filtering", () => {
     expect(searchByName[0].name).toBe("CCI(20) Hook & 4H Trend 1:1");
 
     const pineByType = await db.getStrategies({ type: "Pine Script" });
-    expect(pineByType.length).toBe(12);
+    expect(pineByType.length).toBe(6);
   });
 
   it("sorts strategies by profit factor and max drawdown", async () => {
@@ -54,29 +56,25 @@ describe("Marketplace Catalogue & Filtering", () => {
     }
   });
 
-  it("sorts strategies by default: Q01 to Q12", async () => {
+  it("sorts strategies by default: Q01, Q02, Q04, Q05, Q09, Q10", async () => {
     const list = await db.getStrategies();
     const ids = list.map((s) => s.id);
-    expect(ids).toEqual([
-      "Q01", "Q02", "Q03", "Q04", "Q05", "Q06",
-      "Q07", "Q08", "Q09", "Q10", "Q11", "Q12",
-    ]);
+    expect(ids).toEqual(["Q01", "Q02", "Q04", "Q05", "Q09", "Q10"]);
   });
 
   it("keeps private and draft strategies hidden from public listings", async () => {
-    await db.updateStrategyStatus("Q03", "PRIVATE");
+    await db.updateStrategyStatus("Q04", "PRIVATE");
 
     const publicList = await db.getStrategies({ includeDrafts: false });
-    expect(publicList.find((s) => s.id === "Q03")).toBeUndefined();
+    expect(publicList.find((s) => s.id === "Q04")).toBeUndefined();
 
-    await db.updateStrategyStatus("Q03", "PUBLIC");
+    await db.updateStrategyStatus("Q04", "PUBLIC");
     const restored = await db.getStrategies({ includeDrafts: false });
-    expect(restored.find((s) => s.id === "Q03")).toBeDefined();
+    expect(restored.find((s) => s.id === "Q04")).toBeDefined();
   });
 
-  it("resolves all 12 NextGen Pine Script strategies with tear sheets", async () => {
-    for (let i = 1; i <= 12; i++) {
-      const slug = `q${String(i).padStart(2, "0")}`;
+  it("resolves all 6 Best-6 Pine Script strategies with tear sheets", async () => {
+    for (const slug of ["q01", "q02", "q04", "q05", "q09", "q10"]) {
       const strat = await db.getStrategyBySlug(slug);
       expect(strat).toBeDefined();
       expect(strat?.implementationType).toBe("PINE_SCRIPT");

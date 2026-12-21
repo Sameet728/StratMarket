@@ -5,8 +5,8 @@ import { DemoPreviewModal } from "./DemoPreviewModal";
 
 const ALERTS_FEED = [
   "Entry signal · Q01 · XAUUSD (Long)",
-  "Exit signal · Q08 · XAUUSD (Take profit +1.00R)",
-  "Boost signal · Q06 · XAUUSD (Short)",
+  "Exit signal · Q02 · XAUUSD (Take profit +1.00R)",
+  "Asian sweep · Q05 · XAUUSD (Short)",
   "TWAP reversion · Q09 · XAUUSD (Take profit +1.00R)",
 ];
 
@@ -14,7 +14,7 @@ export function ThreeWaysSection() {
   const [demoMessage, setDemoMessage] = useState<string | null>(null);
   const [currentAlerts, setCurrentAlerts] = useState<string[]>([
     "Entry signal · Q01 · XAUUSD (Long)",
-    "Exit signal · Q08 · XAUUSD (Take profit +1.00R)",
+    "Exit signal · Q02 · XAUUSD (Take profit +1.00R)",
   ]);
 
   useEffect(() => {
